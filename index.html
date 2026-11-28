@@ -16,11 +16,11 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging-compat.js"></script>
     <!-- FitCoach v3.0 Modular Stylesheets -->
-    <link rel="stylesheet" href="src/styles/tokens.css?v=3.4.11">
-    <link rel="stylesheet" href="src/styles/layout.css?v=3.4.11">
-    <link rel="stylesheet" href="src/styles/components.css?v=3.4.11">
-    <link rel="stylesheet" href="src/styles/views-workout.css?v=3.4.11">
-    <link rel="stylesheet" href="src/styles/views-v3.css?v=3.4.11">
+    <link rel="stylesheet" href="src/styles/tokens.css?v=3.4.13">
+    <link rel="stylesheet" href="src/styles/layout.css?v=3.4.13">
+    <link rel="stylesheet" href="src/styles/components.css?v=3.4.13">
+    <link rel="stylesheet" href="src/styles/views-workout.css?v=3.4.13">
+    <link rel="stylesheet" href="src/styles/views-v3.css?v=3.4.13">
 </head>
 
 <body>
@@ -71,7 +71,6 @@
                         <span id="cloudSyncDot" style="display:inline-block; width:6px; height:6px; border-radius:50%; background:#10b981;"></span>
                         <span id="cloudSyncTxt" style="color:var(--tx);">ซิงก์แล้ว</span>
                     </div>
-                    <button type="button" class="v3-sync-btn" onclick="go('sync')" title="ตั้งค่า & ซิงก์คลาวด์"><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg> ซิงก์</button>
                     <div id="userHeaderBadge" onclick="go('sync')" style="cursor:pointer; display:none;"></div>
                 </div>
             </div>
@@ -89,6 +88,9 @@
 
             <!-- HOME SYSTEM ALERT CENTER (Top 1-2 Urgent Alerts, Collapsible) -->
             <div id="homeSystemAlertsMount" style="margin-bottom:12px;"></div>
+
+            <!-- PROMINENT MORNING WEIGH-IN & DAILY TREND ANALYSIS CARD -->
+            <div class="card" id="homeMorningWeighCard" style="margin-bottom:12px;"></div>
 
             <!-- HERO 1:  WISEMEAL DAILY CALORIE SPHERE & 3 MACRO RINGS -->
             <div class="card" id="dailyNutritionCard" style="margin-bottom:14px;"></div>
@@ -166,12 +168,6 @@
                 <!-- Hidden sync icon for script compatibility -->
                 <span id="sSync" style="display:none;"></span>
             </div>
-            </details>
-
-            <details class="fc-home-collapse">
-                <summary class="fc-collapse-sum"><span><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"/><circle cx="12" cy="12" r="10"/></svg> เรดาร์สุขภาพ 5 แกน & ปกป้องตับ</span><span class="sub" style="margin-left:auto;font-size:11px;font-weight:600;">แตะเพื่อกาง</span></summary>
-                <!-- CARD 4.8 (v3.0):  5-AXIS NUTRITION & LIVER GUARD RADAR CARD -->
-                <div class="card" id="v3HomeRadarCard" style="margin-bottom:12px;"></div>
             </details>
 
             <details class="fc-home-collapse">
@@ -1242,6 +1238,15 @@
         </div>
     </div>
 
+    <!-- ================= BOTTOM SHEET: DAY HISTORY & TREND MODAL ================= -->
+    <div id="fcDayHistoryModal" class="wm-if-sheet-backdrop" style="display:none;" onclick="if(event.target===this)closeDayHistoryModal()">
+        <div class="wm-if-sheet" style="max-height:85vh; overflow-y:auto;">
+            <div class="wm-if-sheet-bar"></div>
+            <div id="fcDayHistoryBody"></div>
+            <button type="button" class="wm-primary-green-btn" onclick="closeDayHistoryModal()">ปิดหน้าต่าง</button>
+        </div>
+    </div>
+
     <!-- ================= BOTTOM SHEET: SYSTEM ALERTS MODAL ================= -->
     <div id="fcSystemAlertsModal" class="wm-if-sheet-backdrop" style="display:none;" onclick="if(event.target===this)closeSystemAlertsModal()">
         <div class="wm-if-sheet" style="max-height:85vh; overflow-y:auto;">
@@ -1331,22 +1336,22 @@
 
     <!-- FitCoach v3.4 Modular JavaScript Architecture -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/bodymovin/5.12.2/lottie_light.min.js" defer></script>
-    <script src="src/core/icons.js?v=3.4.11"></script>
-    <script src="src/core/modals.js?v=3.4.11"></script>
-    <script src="src/data/exercises-db.js?v=3.4.11"></script>
-    <script src="src/core/store.js?v=3.4.11"></script>
-    <script src="src/data/thai-foods-db.js?v=3.4.11"></script>
-    <script src="src/data/supplements-db.js?v=3.4.11"></script>
-    <script src="src/views/dashboard-view.js?v=3.4.11"></script>
-    <script src="src/views/workout-player-view.js?v=3.4.11"></script>
-    <script src="src/views/stats-inbody-view.js?v=3.4.11"></script>
-    <script src="src/core/cloud-sync.js?v=3.4.11"></script>
-    <script src="src/core/router.js?v=3.4.11"></script>
-    <script src="src/components/quick-action-sheet.js?v=3.4.11"></script>
-    <script src="src/components/muscle-heatmap.js?v=3.4.11"></script>
-    <script src="src/components/inbody-radar.js?v=3.4.11"></script>
-    <script src="src/components/fasting-stages.js?v=3.4.11"></script>
-    <script src="src/components/onboarding-wizard.js?v=3.4.11"></script>
-    <script src="src/core/app.js?v=3.4.11"></script>
+    <script src="src/core/icons.js?v=3.4.13"></script>
+    <script src="src/core/modals.js?v=3.4.13"></script>
+    <script src="src/data/exercises-db.js?v=3.4.13"></script>
+    <script src="src/core/store.js?v=3.4.13"></script>
+    <script src="src/data/thai-foods-db.js?v=3.4.13"></script>
+    <script src="src/data/supplements-db.js?v=3.4.13"></script>
+    <script src="src/views/dashboard-view.js?v=3.4.13"></script>
+    <script src="src/views/workout-player-view.js?v=3.4.13"></script>
+    <script src="src/views/stats-inbody-view.js?v=3.4.13"></script>
+    <script src="src/core/cloud-sync.js?v=3.4.13"></script>
+    <script src="src/core/router.js?v=3.4.13"></script>
+    <script src="src/components/quick-action-sheet.js?v=3.4.13"></script>
+    <script src="src/components/muscle-heatmap.js?v=3.4.13"></script>
+    <script src="src/components/inbody-radar.js?v=3.4.13"></script>
+    <script src="src/components/fasting-stages.js?v=3.4.13"></script>
+    <script src="src/components/onboarding-wizard.js?v=3.4.13"></script>
+    <script src="src/core/app.js?v=3.4.13"></script>
 </body>
 </html>

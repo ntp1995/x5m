@@ -99,33 +99,62 @@ const AMAP={w_walk:'walk',c_walk:'walk',walk:'walk',z2:'walk',hiitW:'walk',hiitR
 
 const VIDEO_MAP = {
     // Warm-up & Core
-    w_cat: 'video/catcow.mp4',
-    w_thor: 'video/w_thor.mp4',
-    w_hipflex: 'video/w_hipflex.mp4',
-    w_bridge: 'video/w_bridge.mp4',
-    w_bird: 'video/birddog.mp4',
-    w_deadbug: 'video/deadbug.mp4',
-    w_side: 'video/sideplank.mp4',
-    w_wall: 'video/w_wall.mp4',
+    w_walk: 'video/walk.gif',
+    w_cat: 'video/catcow.gif',
+    w_thor: 'video/w_thor.gif',
+    w_hipflex: 'video/w_hipflex.gif',
+    w_bridge: 'video/w_bridge.gif',
+    w_bird: 'video/birddog.gif',
+    w_deadbug: 'video/deadbug.gif',
+    w_side: 'video/sideplank.gif',
+    w_wall: 'video/w_wall.gif',
+    // Cool-down
+    c_walk: 'video/walk.gif',
+    c_child: 'video/childpose.gif',
+    c_fig4: 'video/c_fig4.gif',
+    c_ham: 'video/c_ham.gif',
+    c_hip: 'video/c_hip.gif',
+    c_thread: 'video/c_thread.gif',
+    c_door: 'video/c_door.gif',
+    c_legs: 'video/c_legs.gif',
     // Main Strength & Core Exercises
-    goblet: 'video/squat_trainer.mp4',
-    rdl: 'video/rdl.mp4',
-    thrust: 'video/thrust.mp4',
-    bmarch: 'video/bmarch.mp4',
-    bench: 'video/bench.mp4',
-    bss: 'video/bss.mp4',
-    press: 'video/press.mp4',
-    row: 'video/row.mp4',
-    csrow: 'video/csrow.mp4',
-    pullover: 'video/pullover.mp4',
-    curl: 'video/curl.mp4',
-    lat: 'video/lat.mp4',
-    swing: 'video/swing.mp4',
-    thruster: 'video/thruster.mp4',
-    pushup: 'video/pushup.mp4',
+    goblet: 'video/squat_trainer.gif',
+    rdl: 'video/rdl.gif',
+    thrust: 'video/thrust.gif',
+    bmarch: 'video/bmarch.gif',
+    bench: 'video/bench.gif',
+    incline_bench: 'video/Incline DB Bench Press.gif',
+    bss: 'video/bss.gif',
+    press: 'video/press.gif',
+    row: 'video/row.gif',
+    csrow: 'video/csrow.gif',
+    pullover: 'video/pullover.gif',
+    curl: 'video/curl.gif',
+    lat: 'video/lat.gif',
+    swing: 'video/swing.gif',
+    thruster: 'video/thruster.gif',
+    pushup: 'video/pushup.gif',
+    bw_squat: 'video/bw_squat.gif',
     wheel: 'video/wheel.mp4',
-    plank: 'video/plank.mp4',
-    mtn: 'video/mtn.mp4'
+    plank: 'video/plank.gif',
+    mtn: 'video/mtn.gif',
+    // Cardio & Conditioning
+    z2: 'video/z2.gif',
+    hiitR: 'video/hiitR.gif',
+    hiitW: 'video/walk.gif',
+    hula: 'video/hula.gif',
+    walk: 'video/walk.gif',
+    // Outdoor Warm-up & Cool-down
+    w_out_walk: 'video/w_out_walk.gif',
+    w_out_hinge: 'video/w_out_hinge.gif',
+    w_out_march: 'video/w_out_march.gif',
+    w_out_lunge: 'video/w_out_lunge.gif',
+    w_out_twist: 'video/w_out_twist.gif',
+    c_out_walk: 'video/c_out_walk.gif',
+    c_out_fig4: 'video/c_out_fig4.gif',
+    c_out_ham: 'video/c_out_ham.gif',
+    c_out_calf: 'video/c_out_calf.gif',
+    c_out_chest: 'video/c_out_chest.gif'
 };
 
 function getVideoUrl(k) {
@@ -137,24 +166,31 @@ function getVideoUrl(k) {
 
 function figClass(k){return k.startsWith('w_')?'warm':k.startsWith('c_')?'cool':''}
 
+function isAnimatedImageUrl(url) {
+    return /\.(gif|webp)(\?.*)?$/i.test(url || '');
+}
+
 function fig(k,sz){
     const e=EX[k];
     if(!e) return '';
     const vid = getVideoUrl(k);
     
-    // In small list view (sz <= 80), show single media thumbnail
+    // In small list view (sz <= 80), always show lightweight lazy .jpg thumbnail (prevents 8+ simultaneous MP4 downloads)
     if (sz <= 80) {
-        if (vid) {
-            return `<video src="${vid}" poster="${e.img || ''}" autoplay loop muted playsinline style="width:${sz}px;height:${sz}px;object-fit:cover;border-radius:10px;border:1px solid var(--line);background:#000;flex:0 0 auto;"></video>`;
-        } else if (e.img) {
-            return `<img src="${e.img}" style="width:${sz}px;height:${sz}px;object-fit:cover;border-radius:10px;border:1px solid var(--line);background:#f8fafc;flex:0 0 auto;" />`;
+        if (e.img) {
+            return `<img src="${e.img}" loading="lazy" style="width:${sz}px;height:${sz}px;object-fit:cover;border-radius:10px;border:1px solid var(--line);background:#f8fafc;flex:0 0 auto;" />`;
+        } else if (vid && isAnimatedImageUrl(vid)) {
+            return `<img src="${vid}" loading="lazy" style="width:${sz}px;height:${sz}px;object-fit:cover;border-radius:10px;border:1px solid var(--line);background:#f8fafc;flex:0 0 auto;" />`;
         }
         return '';
     }
 
-    // In Player & Modal: mutually exclusive media (video ONLY if video exists, image ONLY if no video)
+    // In Player & Modal: support .gif/.webp animation or .mp4 video with instant poster fallback
     if (vid) {
-        return `<video src="${vid}" poster="${e.img || ''}" autoplay loop muted playsinline onclick="this.paused?this.play():this.pause()" title="แตะเพื่อหยุด/เล่นต่อ"></video>`;
+        if (isAnimatedImageUrl(vid)) {
+            return `<img src="${vid}" alt="${e.n || ''}" />`;
+        }
+        return `<video src="${vid}" poster="${e.img || ''}" preload="auto" autoplay loop muted playsinline onclick="this.paused?this.play():this.pause()" title="แตะเพื่อหยุด/เล่นต่อ"></video>`;
     }
     if (e.img) {
         return `<img src="${e.img}" alt="${e.n || ''}" />`;

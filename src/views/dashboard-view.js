@@ -400,6 +400,64 @@ function render() {
     if (typeof renderHomeAlertsUI === 'function') {
         renderHomeAlertsUI();
     }
+    // Render Prominent Morning Weigh-In & Daily Weight/Muscle Analysis Card (#homeMorningWeighCard)
+    const weighCardEl = document.getElementById('homeMorningWeighCard');
+    if (weighCardEl) {
+        const weighedAll = (D.checks || []).filter(c => c && c.w > 0).sort((a, b) => a.d.localeCompare(b.d));
+        const latestW = weighedAll.length ? weighedAll[weighedAll.length - 1] : null;
+        const prevW = weighedAll.length >= 2 ? weighedAll[weighedAll.length - 2] : null;
+        const win7W = weighedAll.slice(-7);
+        const avg7W = win7W.length ? (win7W.reduce((s, c) => s + Number(c.w), 0) / win7W.length) : null;
+        const isTodayWeighed = !!(tc && tc.w > 0);
+        const diffDay = (latestW && prevW) ? Number((latestW.w - prevW.w).toFixed(2)) : null;
+        const diffAvg7 = (latestW && avg7W) ? Number((latestW.w - avg7W).toFixed(2)) : null;
+
+        // Muscle & Fat trend check from bioHistory or checks
+        const bioHist = Array.isArray(D.bioHistory) ? [...D.bioHistory].sort((a, b) => (a.d || '').localeCompare(b.d || '')) : [];
+        const latestBio = bioHist.length ? bioHist[bioHist.length - 1] : null;
+        const prevBio = bioHist.length >= 2 ? bioHist[bioHist.length - 2] : null;
+        const muscleDiff = (latestBio && prevBio && latestBio.muscle && prevBio.muscle) ? Number((latestBio.muscle - prevBio.muscle).toFixed(2)) : null;
+
+        let analysisTxt = 'ชั่งน้ำหนักทุกเช้าหลังเข้าห้องน้ำ เพื่อแยกความต่างระหว่างน้ำบวม vs ไขมันลดจริง';
+        let analysisColor = '#475569';
+        let analysisBg = '#f8fafc';
+        if (muscleDiff != null && muscleDiff < -0.3) {
+            analysisTxt = `<b>เตือนมวลกล้ามเนื้อลด (${muscleDiff} กก.):</b> ดันโปรตีนให้ถึง ${PROTEIN_TARGET}g/วัน และนอน ≥ 6.5–7 ชม. เพื่อหยุดการสลายกล้ามเนื้อ`;
+            analysisColor = '#c2410c';
+            analysisBg = '#fff7ed';
+        } else if (diffDay != null && diffDay <= -0.5 && pro < PROTEIN_TARGET * 0.65) {
+            analysisTxt = `น้ำหนักลงเร็ว (${diffDay} กก.) — ระวังโปรตีนขาด! วันนี้ควรทานโปรตีนให้ถึง <b>${PROTEIN_TARGET}g</b> เพื่อรักษากล้ามเนื้อ`;
+            analysisColor = '#a16207';
+            analysisBg = '#fefce8';
+        } else if (diffDay != null && diffDay >= 0.4) {
+            analysisTxt = `ขึ้นจากครั้งก่อน +${diffDay} กก. (มักเป็นน้ำ/โซเดียม ไม่ใช่ไขมันขึ้น) • ค่าเฉลี่ย 7 วัน: <b>${avg7W.toFixed(1)} กก.</b>`;
+            analysisColor = '#1d4ed8';
+            analysisBg = '#eff6ff';
+        } else if (diffAvg7 != null && diffAvg7 < 0) {
+            analysisTxt = `น้ำหนักต่ำกว่าค่าเฉลี่ย 7 วัน (${diffAvg7} กก.) — แนวโน้มลดไขมันกำลังไปได้ดีและปลอดภัยต่อกล้ามเนื้อ`;
+            analysisColor = '#059669';
+            analysisBg = '#ecfdf5';
+        }
+
+        weighCardEl.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:8px;">
+                <div>
+                    <div style="font-size:11.5px; font-weight:800; color:var(--dim);">${fcIcon('scale')} น้ำหนักประจำวัน & วิเคราะห์แนวโน้ม</div>
+                    <div style="display:flex; align-items:baseline; gap:8px; margin-top:2px; flex-wrap:wrap;">
+                        <span style="font-size:24px; font-weight:900; color:var(--tx);">${latestW ? Number(latestW.w).toFixed(1) : '--'} <span style="font-size:12px; font-weight:700; color:var(--dim);">กก.</span></span>
+                        ${diffDay != null ? `<span style="font-size:11.5px; font-weight:800; color:${diffDay <= 0 ? '#059669' : '#d97706'};">${diffDay > 0 ? '+' : ''}${diffDay} กก.</span>` : ''}
+                        <span style="font-size:11px; color:var(--dim);">${isTodayWeighed ? '• ชั่งวันนี้แล้ว' : (latestW ? `• ล่าสุด ${latestW.d.slice(5)}` : '• ยังไม่เคยชั่ง')}</span>
+                    </div>
+                </div>
+                <button type="button" class="btn sm" onclick="openMorningWeighInModal()" style="width:auto; flex:0 0 auto; padding:8px 14px; font-size:12px; background:${isTodayWeighed ? 'var(--card2)' : 'var(--acc)'}; color:${isTodayWeighed ? 'var(--tx)' : '#fff'}; border:1px solid ${isTodayWeighed ? 'var(--line)' : 'var(--acc)'}; font-weight:800; border-radius:99px; cursor:pointer;">
+                    ${fcIcon('scale')} ${isTodayWeighed ? 'อัปเดตน้ำหนัก' : '+ ชั่งเช้านี้'}
+                </button>
+            </div>
+            <div style="background:${analysisBg}; color:${analysisColor}; border-radius:10px; padding:8px 10px; font-size:11.5px; line-height:1.45;">
+                ${fcIcon('trending-up', { size: 13 })} ${analysisTxt}
+            </div>
+        `;
+    }
     const todayType = (typeof getTodayEffectiveDayType === 'function') ? getTodayEffectiveDayType() : 'rest';
     const dynData = (typeof computeDynamicTDEE === 'function') ? computeDynamicTDEE(curWeight) : null;
     const curDayPlan = (dynData && dynData.days && dynData.days[todayType]) ? dynData.days[todayType] : null;

@@ -28,6 +28,7 @@ const EX = {
     thrust: { n: 'DB Hip Thrust', eq: 'เคทเทิลเบล 8 กก. (หรือดัมเบล 6 กก.) + เก้าอี้', img: 'thrust.jpg', cue: ['พิงสะบักบนขอบเก้าอี้ วางน้ำหนักบนสะโพก', 'เก็บคาง เก็บซี่โครง ดันขึ้นด้วยการบีบก้น', 'ค้างบนสุด 2 วินาที ลงช้า 3 วิ ห้ามแอ่นหลัง', 'ปลอดภัยต่อหลังล่างที่สุดในบรรดาท่าก้น'], yt: 'dumbbell hip thrust form' },
     bmarch: { img: 'bmarch.jpg', n: 'Glute Bridge March', eq: 'พื้น', cue: ['ยกสะพานก้นค้างไว้', 'ยกเข่าสลับข้างช้าๆ สะโพกไม่บิดตก', '10 ครั้ง/ข้าง ควบคุมทุกจังหวะ'], yt: 'glute bridge march' },
     bench: { n: 'DB Bench Press', eq: 'ดัมเบล 6 กก.×2 + เก้าอี้', img: 'bench.jpg', cue: ['นอนบนเก้าอี้ เท้าแนบพื้น บีบสะบัก', 'ลงช้า 3 วินาที ค้างอก 1 วินาที ศอก 45° กับลำตัว', 'ดันขึ้นจนแขนเกือบตรง ไม่ล็อกศอก'], yt: 'dumbbell bench press form' },
+    incline_bench: { n: 'Incline DB Bench Press (ปั้นอกบน)', eq: 'ดัมเบล 6 กก.×2 + เก้าอี้เอียง 30–45°', img: 'Incline DB Bench Press.jpg', cue: ['ปรับเบาะเอียง 30–45° บีบสะบัก อกเชิด', 'ลงช้า 3 วินาที เหนือไหปลาร้า (อกบน) ศอก 45°', 'ดันขึ้นบีบกล้ามเนื้ออกบน ช่วยยกทรงอกให้เต็มไม่แหลม'], yt: 'incline dumbbell bench press form' },
     bss: { n: 'Bulgarian Split Squat', eq: 'KB 4 กก.×2 (หรือ DB 6 กก.) + เก้าอี้', img: 'bss.jpg', cue: ['วางหลังเท้าบนเก้าอี้ เท้าหน้าห่าง 60-70 ซม.', 'ย่อลงช้า 3 วิ เข่าหลังเกือบแตะพื้น', 'เอนลำตัวหน้าเล็กน้อยเพื่อเน้นก้น'], yt: 'bulgarian split squat form', side: 1 },
     press: { n: 'DB Shoulder Press (นั่ง)', eq: 'KB 4 กก.×2 (หรือ DB 6 กก.) + เก้าอี้', img: 'press.jpg', cue: ['นั่งพิงพนัก เกร็งแกนกลาง เก็บซี่โครง', 'ยกน้ำหนักระดับหู ดันขึ้นเหนือศีรษะ ลงช้า 3 วิ', 'ห้ามแอ่นหลังเพื่อดันน้ำหนัก'], yt: 'seated dumbbell shoulder press' },
     row: { n: 'One-Arm DB Row', eq: 'ดัมเบล 6 กก. (หรือ KB 8 กก.) + เก้าอี้', img: 'row.jpg', cue: ['เข่าและมือวางบนเก้าอี้ หลังขนานพื้น', 'ดึงดัมเบลเข้าหาสะโพก ศอกชิดลำตัว', 'บีบสะบักค้างบน 1-2 วินาที แล้วผ่อนลงช้า 3 วิ'], yt: 'one arm dumbbell row', side: 1 },
@@ -111,25 +112,23 @@ const SAFE = { rdl: 'thrust', swing: 'bmarch', wheel: 'w_deadbug', row: 'csrow' 
 /* ============ WORKOUTS (ส่วนหลักเท่านั้น) ============ */
                         const W = {
     A: {
-        n: 'Strength A — ขา + ดัน', ic: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--acc)"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>', warm: 'full', kcal: 300, items: [
-            { e: 'goblet', sets: 4, type: 'reps', r: '10-15 ครั้ง', rest: 60, after: 90, log: 1 },
-            { e: 'rdl', sets: 4, type: 'reps', r: '10-15 ครั้ง', rest: 60, after: 90, log: 1 },
-            { e: 'bench', sets: 3, type: 'reps', r: '12-15 ครั้ง', rest: 60, after: 90, log: 1 },
-            { e: 'bss', sets: 3, type: 'reps', r: '10 ครั้ง/ข้าง', rest: 60, after: 90, log: 1 },
+        n: 'Strength A — อกบน + ไหล่กว้าง + ขา', ic: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--acc)"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>', warm: 'full', kcal: 300, items: [
+            { e: 'incline_bench', sets: 4, type: 'reps', r: '10-12 ครั้ง', rest: 60, after: 75, log: 1 },
+            { e: 'bench', sets: 3, type: 'reps', r: '12-15 ครั้ง', rest: 60, after: 75, log: 1 },
             { e: 'press', sets: 3, type: 'reps', r: '12-15 ครั้ง', rest: 60, after: 75, log: 1 },
-            { e: 'w_deadbug', sets: 3, type: 'reps', r: '10 ครั้ง/ข้าง', rest: 45, after: 60 },
-            { e: 'plank', sets: 3, type: 'time', t: 40, rest: 40, after: 30 }]
+            { e: 'lat', sets: 4, type: 'reps', r: '15 ครั้ง', rest: 45, after: 60, log: 1 },
+            { e: 'goblet', sets: 3, type: 'reps', r: '10-15 ครั้ง', rest: 60, after: 75, log: 1 },
+            { e: 'rdl', sets: 3, type: 'reps', r: '10-15 ครั้ง', rest: 60, after: 60, log: 1 },
+            { e: 'w_deadbug', sets: 2, type: 'reps', r: '10 ครั้ง/ข้าง', rest: 45, after: 30 }]
     },
     B: {
-        n: 'Strength B — หลัง + ดึง', ic: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--acc)"><path d="M14.4 14.4l-4.8-4.8"/><path d="M6.5 10.8l-4.3 4.3a2 2 0 0 0 2.8 2.8l4.3-4.3"/><path d="M17.5 13.2l4.3-4.3a2 2 0 0 0-2.8-2.8l-4.3 4.3"/><path d="M2.2 16.2l3 3"/><path d="M18.8 4.8l-3 3"/><path d="M7 9l8 8"/><path d="M9 7l8 8"/></svg>', warm: 'full', kcal: 310, items: [
-            { e: 'row', sets: 4, type: 'reps', r: '12-15 ครั้ง/ข้าง', rest: 60, after: 90, log: 1 },
-            { e: 'csrow', sets: 3, type: 'reps', r: '12-15 ครั้ง', rest: 60, after: 90, log: 1 },
-            { e: 'pullover', sets: 3, type: 'reps', r: '12-15 ครั้ง', rest: 60, after: 75, log: 1 },
-            { e: 'curl', sets: 3, type: 'reps', r: '12-15 ครั้ง', rest: 45, after: 60, log: 1 },
-            { e: 'lat', sets: 3, type: 'reps', r: '15 ครั้ง', rest: 45, after: 75, log: 1 },
-            { e: 'swing', sets: 4, type: 'time', t: 30, rest: 45, after: 60 },
-            { e: 'w_deadbug', sets: 3, type: 'reps', r: '10 ครั้ง/ข้าง', rest: 40, after: 60 },
-            { e: 'walk', sets: 1, type: 'time', t: 600, after: 30 }]
+        n: 'Strength B — หลังกว้าง + ไหล่ข้าง + แขน', ic: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--acc)"><path d="M14.4 14.4l-4.8-4.8"/><path d="M6.5 10.8l-4.3 4.3a2 2 0 0 0 2.8 2.8l4.3-4.3"/><path d="M17.5 13.2l4.3-4.3a2 2 0 0 0-2.8-2.8l-4.3 4.3"/><path d="M2.2 16.2l3 3"/><path d="M18.8 4.8l-3 3"/><path d="M7 9l8 8"/><path d="M9 7l8 8"/></svg>', warm: 'full', kcal: 290, items: [
+            { e: 'row', sets: 3, type: 'reps', r: '12-15 ครั้ง/ข้าง', rest: 60, after: 75, log: 1 },
+            { e: 'csrow', sets: 3, type: 'reps', r: '12-15 ครั้ง', rest: 60, after: 75, log: 1 },
+            { e: 'pullover', sets: 3, type: 'reps', r: '12-15 ครั้ง', rest: 60, after: 60, log: 1 },
+            { e: 'lat', sets: 3, type: 'reps', r: '15 ครั้ง', rest: 45, after: 60, log: 1 },
+            { e: 'curl', sets: 3, type: 'reps', r: '12-15 ครั้ง', rest: 45, after: 45, log: 1 },
+            { e: 'w_deadbug', sets: 2, type: 'reps', r: '10 ครั้ง/ข้าง', rest: 40, after: 30 }]
     },
     C: {
         n: 'Metabolic Circuit', ic: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#f24e1e"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>', warm: 'full', kcal: 350, items: [

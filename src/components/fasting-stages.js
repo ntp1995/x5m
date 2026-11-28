@@ -280,7 +280,7 @@ function renderWeekCalendarStrip() {
         const hasLog = ((D.checks || []).some(c => c.d === dIso && ((c.cal || 0) > 0 || (c.w || 0) > 0))) ||
                        ((D.sessions || []).some(s => (s.date || s.d) === dIso));
         daysHtml.push(`
-            <div class="wm-cal-day ${isToday ? 'is-today' : ''}">
+            <div class="wm-cal-day ${isToday ? 'is-today' : ''}" onclick="openDayHistoryModal('${dIso}')" style="cursor:pointer;" title="แตะเพื่อดูประวัติวันที่ ${dIso}">
                 <div class="wm-dow">${dowNames[i]}</div>
                 <div class="wm-num">${d.getDate()}</div>
                 ${hasLog || isToday ? '<div class="wm-cal-dot"></div>' : '<div style="height:8px;"></div>'}
@@ -289,6 +289,96 @@ function renderWeekCalendarStrip() {
     }
     el.innerHTML = daysHtml.join('');
 }
+
+function openDayHistoryModal(dIso) {
+    const modal = document.getElementById('fcDayHistoryModal');
+    const body = document.getElementById('fcDayHistoryBody');
+    if (!modal || !body) return;
+
+    const checksSorted = [...(D.checks || [])].sort((a, b) => (a.d || '').localeCompare(b.d || ''));
+    const recIdx = checksSorted.findIndex(c => c && c.d === dIso);
+    const rec = recIdx >= 0 ? checksSorted[recIdx] : null;
+    const prevRec = recIdx > 0 ? checksSorted.slice(0, recIdx).reverse().find(c => c && c.w > 0) : null;
+    const daySessions = (D.sessions || []).filter(s => (s.date || s.d) === dIso);
+    const meals = (rec && Array.isArray(rec.meals)) ? rec.meals : [];
+
+    // 7-day average weight up to dIso
+    const win7 = checksSorted.filter(c => c && c.w > 0 && c.d <= dIso).slice(-7);
+    const avg7W = win7.length ? (win7.reduce((s, c) => s + Number(c.w), 0) / win7.length) : null;
+
+    let wDeltaTxt = 'ไม่มีข้อมูลน้ำหนัก';
+    let trendAdvice = 'ยังไม่มีบันทึกน้ำหนักของวันนี้ แนะนำชั่งตอนเช้าหลังเข้าห้องน้ำเพื่อติดตามแนวโน้ม';
+    if (rec && rec.w > 0) {
+        const diffPrev = prevRec ? Number((rec.w - prevRec.w).toFixed(2)) : null;
+        const diffAvg = avg7W ? Number((rec.w - avg7W).toFixed(2)) : null;
+        wDeltaTxt = `<b>${Number(rec.w).toFixed(1)} กก.</b>` +
+            (diffPrev != null ? ` (${diffPrev > 0 ? '+' : ''}${diffPrev} จากครั้งก่อน)` : '') +
+            (diffAvg != null ? ` • เทียบค่าเฉลี่ย 7 วัน: ${diffAvg > 0 ? '+' : ''}${diffAvg} กก.` : '');
+
+        const proTarget = (typeof PROTEIN_TARGET !== 'undefined' ? PROTEIN_TARGET : 150);
+        const proVal = Number(rec.protein) || 0;
+        if (diffPrev != null && diffPrev >= 0.5) {
+            trendAdvice = 'น้ำหนักดีดขึ้นเร็วใน 1 วัน มักเกิดจาก <b>น้ำ/โซเดียม/คาร์บ</b> ไม่ใช่ไขมันขึ้น — ดื่มน้ำให้ถึงเป้าและคุมโซเดียมปกติ';
+        } else if (diffPrev != null && diffPrev <= -0.5 && proVal < proTarget * 0.75) {
+            trendAdvice = `<b>ระวังเสียกล้ามเนื้อ:</b> น้ำหนักลงเร็วแต่วันนั้นทานโปรตีนได้เพียง ${proVal}/${proTarget}g — ควรดันโปรตีนให้ถึง 1.8–2.0g/kg เพื่อรักษากล้ามเนื้อ`;
+        } else if (diffAvg != null && diffAvg <= -0.1) {
+            trendAdvice = 'แนวโน้มค่าเฉลี่ย 7 วันกำลังลดลงอย่างปลอดภัย (ไขมันทยอยลดโดยไม่เสียกล้ามเนื้อ)';
+        } else {
+            trendAdvice = 'น้ำหนักอยู่ในเกณฑ์ทรงตัว ติดตามร่วมกับค่าเฉลี่ย 7 วันและรอบเอว';
+        }
+    }
+
+    const proVal = rec ? (Number(rec.protein) || 0) : 0;
+    const calVal = rec ? (Number(rec.cal) || 0) : 0;
+    const carbVal = rec ? (Number(rec.carbs) || 0) : 0;
+    const fatVal = rec ? (Number(rec.fat) || 0) : 0;
+    const watVal = rec ? (Number(rec.water) || 0) : 0;
+
+    body.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <div>
+                <h3 style="margin:0; font-size:17px; font-weight:900; color:var(--tx);">${fcIcon('calendar')} สรุปข้อมูลวันที่ ${dIso}</h3>
+                <div style="font-size:11.5px; color:var(--dim);">${dIso === iso() ? 'วันนี้' : 'บันทึกย้อนหลัง'}</div>
+            </div>
+            <button type="button" class="wm-if-sheet-close" onclick="closeDayHistoryModal()" title="ปิด">${fcIcon('x')}</button>
+        </div>
+
+        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:14px; padding:11px 12px; margin-bottom:10px;">
+            <div style="font-size:12px; font-weight:800; color:#0f172a; margin-bottom:4px;">${fcIcon('scale')} น้ำหนัก & การวิเคราะห์แนวโน้ม</div>
+            <div style="font-size:13px; color:#0f172a;">${wDeltaTxt}</div>
+            <div style="font-size:11.5px; color:#475569; margin-top:4px; line-height:1.45;">${trendAdvice}</div>
+        </div>
+
+        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:14px; padding:11px 12px; margin-bottom:10px;">
+            <div style="font-size:12px; font-weight:800; color:#0f172a; margin-bottom:6px;">${fcIcon('utensils')} โภชนาการ (${meals.length} มื้อ) • น้ำดื่ม ${watVal.toLocaleString()} ml</div>
+            <div style="display:flex; flex-wrap:wrap; gap:8px; font-size:12px; margin-bottom:8px;">
+                <span>${fcIcon('flame')} <b>${calVal}</b> kcal</span>
+                <span style="color:#059669;">${fcIcon('drumstick')} P <b>${proVal}g</b></span>
+                <span style="color:#2563eb;">${fcIcon('wheat')} C <b>${carbVal}g</b></span>
+                <span style="color:#d97706;">${fcIcon('droplet')} F <b>${fatVal}g</b></span>
+            </div>
+            ${meals.length ? meals.map(m => `<div style="font-size:11.5px; color:#334155; padding:4px 0; border-top:1px dashed #e2e8f0; display:flex; justify-content:space-between;"><span>${m.name}</span><b>${m.cal || 0} kcal (P ${m.pro || 0}g)</b></div>`).join('') : '<div style="font-size:11.5px; color:var(--dim);">ยังไม่มีรายการอาหารที่บันทึกในวันนี้</div>'}
+        </div>
+
+        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:14px; padding:11px 12px; margin-bottom:14px;">
+            <div style="font-size:12px; font-weight:800; color:#0f172a; margin-bottom:4px;">${fcIcon('dumbbell')} การออกกำลังกาย (${daySessions.length} เซสชัน)</div>
+            ${daySessions.length ? daySessions.map(s => {
+                const wName = (typeof W !== 'undefined' && W[s.workout_key]) ? W[s.workout_key].n : (s.workout_key || 'Workout');
+                const min = Math.round((Number(s.duration_sec) || 0) / 60);
+                return `<div style="font-size:12px; color:#059669; font-weight:700;">• ${wName} (${min > 0 ? min + ' นาที' : 'บันทึกแล้ว'})</div>`;
+            }).join('') : '<div style="font-size:11.5px; color:var(--dim);">ไม่มีบันทึกการฝึกในวันนี้ (วันพัก / ไม่ได้บันทึก)</div>'}
+        </div>
+    `;
+    modal.style.display = 'flex';
+}
+
+function closeDayHistoryModal() {
+    const modal = document.getElementById('fcDayHistoryModal');
+    if (modal) modal.style.display = 'none';
+}
+
+window.openDayHistoryModal = openDayHistoryModal;
+window.closeDayHistoryModal = closeDayHistoryModal;
 
 function renderV3AllWidgets() {
     renderWeekCalendarStrip();

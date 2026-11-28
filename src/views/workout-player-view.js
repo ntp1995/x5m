@@ -346,7 +346,7 @@ function loadStep() {
                 const nextCue = (nextExObj.cue && nextExObj.cue[0]) ? nextExObj.cue[0] : '';
                 const vidUrl = getVideoUrl(nextE);
                 const mediaHtml = vidUrl
-                    ? `<video src="${vidUrl}" poster="${nextExObj.img || ''}" autoplay loop muted playsinline class="rest-thumb-media"></video>`
+                    ? (/\.(gif|webp)(\?.*)?$/i.test(vidUrl) ? `<img src="${vidUrl}" class="rest-thumb-media" />` : `<video src="${vidUrl}" poster="${nextExObj.img || ''}" preload="auto" autoplay loop muted playsinline class="rest-thumb-media"></video>`)
                     : (nextExObj.img ? `<img src="${nextExObj.img}" alt="${nextWork.name}" class="rest-thumb-media" />` : '');
 
                 restPreviewEl.innerHTML = `

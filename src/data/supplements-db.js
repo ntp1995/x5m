@@ -1834,7 +1834,7 @@ function renderSupplementsUI() {
                         </div>
                         <div style="display:flex; gap:6px;">
                             <button type="button" class="btn sm" onclick="toggleSuppItemActive('${p.id}', event)" style="width:auto; padding:4px 10px; font-size:11px; background:rgba(16,185,129,0.15); color:#059669; border:1px solid #10b981; font-weight:800; border-radius:6px; cursor:pointer;">️ เปิดทานต่อ</button>
-                            <button type="button" class="btn sm g" onclick="openAddSupplementModal('${p.id}')" style="width:auto; padding:4px 8px; font-size:11px; border-radius:6px;"></button>
+                            <button type="button" class="btn sm g" onclick="openAddSupplementModal('${p.id}')" style="width:auto; padding:4px 8px; font-size:11px; border-radius:6px;">${fcIcon('settings')} จัดการ</button>
                         </div>
                     </div>
                 `).join('')}
