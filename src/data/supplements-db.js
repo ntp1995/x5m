@@ -701,6 +701,9 @@ function getSuppSkipReason(item, mode, isOmad) {
     }
     const postProc = (typeof getPostProcedureRecoveryState === 'function') ? getPostProcedureRecoveryState() : null;
     if (postProc && postProc.active && postProc.pauseSupps && postProc.pauseSupps.includes(item.id)) {
+        if (['supp_eve_collagen', 'supp_eve_vida'].includes(item.id)) {
+            return 'งดชั่วคราวตามคำแนะนำคลินิก (ช่วงพักฟื้น 7 วัน)';
+        }
         return 'พักชั่วคราว Day 1–2 หลังฉีดหน้า (เริ่มใหม่ 30 พ.ย.)';
     }
     if (mode === 'rest' && item.id === 'supp_morn_carnitine') {
@@ -1950,7 +1953,7 @@ function renderSupplementsUI() {
                 <div style="font-size:11.5px; color:#334155; margin-top:6px; line-height:1.5;">
                     <div>• <b>ยาปฏิชีวนะ AX 500 mg (Amoxicillin):</b> ทานให้ครบ 28 เม็ด (ไม่ทำให้หลุด IF; ถ้าคลื่นไส้ทานพร้อมอาหารได้)</div>
                     <div>• <b>Probiotic (ก่อนนอน):</b> <span style="color:#dc2626; font-weight:800;">ต้องทานห่างจาก AX 500 mg มื้อสุดท้าย ≥ 2–3 ชั่วโมง</span></div>
-                    <div>• <b>Day 1–2 (28–29 พ.ย.):</b> พัก <b>Fish Oil, Astaxanthin, L-Carnitine</b> ชั่วคราว • ย้าย <b>Creatine + Collagen</b> ไปช่วงบ่าย/มื้ออาหาร • <b>งดแอลกอฮอล์ 100%</b></div>
+                    <div>• <b>Day 1–2 (28–29 พ.ย.):</b> พัก <b>Fish Oil, Astaxanthin, L-Carnitine</b> ชั่วคราว • ย้าย <b>Creatine</b> ไปช่วงบ่าย/มื้ออาหาร • <b>งดคอลลาเจน (Whitelab / Vida)</b> ตามคำแนะนำคลินิก & <b>งดแอลกอฮอล์ 100%</b></div>
                 </div>
             </div>`;
         })()}

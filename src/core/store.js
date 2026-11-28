@@ -1202,7 +1202,7 @@ function getPostProcedureRecoveryState(targetDateStr) {
     let phaseTitle = 'เวทเบา 70–80% (ช่วงค่ำ/พัดลม)';
     let workoutKey = null; // keep schedule but cap intensity
     let workoutNote = 'ซ้อมช่วงค่ำที่อากาศเย็น + เปิดพัดลมระบายอากาศ คุมความหนัก 70–80% เลี่ยงการเบ่งหนัก (Valsalva) และล้างหน้าทันทีหลังซ้อม';
-    let pauseSupps = [];
+    let pauseSupps = ['supp_eve_collagen', 'supp_eve_vida'];
     let shiftPreToMeal = false;
 
     if (effDay <= 2) {
@@ -1210,7 +1210,7 @@ function getPostProcedureRecoveryState(targetDateStr) {
         phaseTitle = 'งดซ้อม/งดเหงื่อ';
         workoutKey = 'R';
         workoutNote = 'งดเวท/คาร์ดิโอ/เหงื่อออก ให้รูเข็มและแผลกดสิวปิดสนิท (เดินเบา NEAT ในที่ร่ม/อากาศเย็น)';
-        pauseSupps = ['supp_lunch_fishoil', 'supp_din_fishoil', 'supp_lunch_asta', 'supp_morn_carnitine'];
+        pauseSupps = ['supp_lunch_fishoil', 'supp_din_fishoil', 'supp_lunch_asta', 'supp_morn_carnitine', 'supp_eve_collagen', 'supp_eve_vida'];
         shiftPreToMeal = true;
     } else if (effDay <= 4) {
         phase = 'MOBILITY_COOL_FAN';
