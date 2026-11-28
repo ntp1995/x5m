@@ -969,10 +969,10 @@ function render() {
         ? `${fcIcon('leaf')} เดินเบาๆ / ยืดฟื้นฟู (~${estMin('R')} นาที)`
         : (isPostProcActive && postProc.phase === 'REST_STRICT'
             ? `${fcIcon('leaf')} เดินเบาๆ / พักฟื้นหลังฉีดหน้า (~${estMin('R')} นาที)`
-            : (isPostProcActive && postProc.phase === 'ZONE2_INDOOR_CARDIO'
-                ? `${fcIcon('footprints')} เดิน/ปั่น Zone 2 ห้องแอร์ (~${estMin('Z')} นาที)`
+            : (isPostProcActive && postProc.phase === 'MOBILITY_COOL_FAN'
+                ? `${fcIcon('leaf')} ยืดเหยียด Mobility + เดินช้า 15–20 นาที`
                 : (isPostProcActive && postProc.phase === 'MODERATE_WORKOUT'
-                    ? `${fcIcon('dumbbell')} ซ้อมเบา 70–80% (~${estMin(primaryTargetKey)} นาที)`
+                    ? `${fcIcon('dumbbell')} เวทเบา 70–80% ช่วงค่ำ + พัดลม (~${estMin(primaryTargetKey)} นาที)`
                     : startBtnTxt)));
     const postProcBannerHtml = isPostProcActive ? `
         <div style="margin-top:8px; padding:8px 10px; border-radius:10px; background:rgba(234,88,12,0.22); border:1px solid rgba(253,186,116,0.55); font-size:11.5px; color:#fff7ed; line-height:1.45;">

@@ -483,8 +483,7 @@ function getTodayEffectiveDayType() {
     // Post-Procedure Recovery Override (7-day clinic protocol)
     const postProc = (typeof getPostProcedureRecoveryState === 'function') ? getPostProcedureRecoveryState() : null;
     if (postProc && postProc.active) {
-        if (postProc.phase === 'REST_STRICT') return 'rest';
-        if (postProc.phase === 'ZONE2_INDOOR_CARDIO') return 'cardio';
+        if (postProc.phase === 'REST_STRICT' || postProc.phase === 'MOBILITY_COOL_FAN') return 'rest';
     }
 
     // Shift-Duty / Late-Duty protection mode takes highest precedence -> Rest Day
@@ -1200,9 +1199,9 @@ function getPostProcedureRecoveryState(targetDateStr) {
 
     const effDay = Math.max(1, Math.min(totalDays, dayNum >= 1 ? dayNum : 1));
     let phase = 'MODERATE_WORKOUT';
-    let phaseTitle = 'เวทเบา 70–80%';
+    let phaseTitle = 'เวทเบา 70–80% (ช่วงค่ำ/พัดลม)';
     let workoutKey = null; // keep schedule but cap intensity
-    let workoutNote = 'กลับมาเล่นเวท 70–80% คุมหายใจ เลี่ยงการเบ่งหนัก (Valsalva) และงดซาวน่า/แดดจัด';
+    let workoutNote = 'ซ้อมช่วงค่ำที่อากาศเย็น + เปิดพัดลมระบายอากาศ คุมความหนัก 70–80% เลี่ยงการเบ่งหนัก (Valsalva) และล้างหน้าทันทีหลังซ้อม';
     let pauseSupps = [];
     let shiftPreToMeal = false;
 
@@ -1210,14 +1209,14 @@ function getPostProcedureRecoveryState(targetDateStr) {
         phase = 'REST_STRICT';
         phaseTitle = 'งดซ้อม/งดเหงื่อ';
         workoutKey = 'R';
-        workoutNote = 'งดเวท/คาร์ดิโอ/เหงื่อออก ให้รูเข็มและแผลกดสิวปิดสนิท (เดินเบา NEAT ห้องแอร์)';
+        workoutNote = 'งดเวท/คาร์ดิโอ/เหงื่อออก ให้รูเข็มและแผลกดสิวปิดสนิท (เดินเบา NEAT ในที่ร่ม/อากาศเย็น)';
         pauseSupps = ['supp_lunch_fishoil', 'supp_din_fishoil', 'supp_lunch_asta', 'supp_morn_carnitine'];
         shiftPreToMeal = true;
     } else if (effDay <= 4) {
-        phase = 'ZONE2_INDOOR_CARDIO';
-        phaseTitle = 'Zone 2 ห้องแอร์';
-        workoutKey = 'Z';
-        workoutNote = 'เดินเร็ว/ปั่นจักรยาน Zone 2 ในห้องแอร์ 30–45 นาที คุม HR ไม่ให้หน้าแดงจัด แล้วล้างหน้าทันที';
+        phase = 'MOBILITY_COOL_FAN';
+        phaseTitle = 'ยืดเหยียด + เดินช้า 15–20 นาที';
+        workoutKey = 'R';
+        workoutNote = 'ยืดเหยียด Mobility + เดินช้าเบาๆ 15–20 นาที ช่วงเช้า/เย็น (พัดลมจ่อ/อากาศถ่ายเท ไม่ให้เหงื่อท่วมและหน้าไม่แดง)';
     }
 
     return {
