@@ -699,6 +699,10 @@ function getSuppSkipReason(item, mode, isOmad) {
     if (isOmad && item.id === 'supp_lunch_bcomplex') {
         return 'งดทาน (OMAD หลัง 18:00 น. กันนอนไม่หลับ)';
     }
+    const postProc = (typeof getPostProcedureRecoveryState === 'function') ? getPostProcedureRecoveryState() : null;
+    if (postProc && postProc.active && postProc.pauseSupps && postProc.pauseSupps.includes(item.id)) {
+        return 'พักชั่วคราว Day 1–2 หลังฉีดหน้า (เริ่มใหม่ 30 พ.ย.)';
+    }
     if (mode === 'rest' && item.id === 'supp_morn_carnitine') {
         return 'งดทาน (วันพัก ไม่ได้ออกกำลังกาย)';
     }
@@ -715,6 +719,16 @@ function getSuppSkipReason(item, mode, isOmad) {
 }
 
 function getSuppMoveInfo(item, mode, isOmad) {
+    const postProc = (typeof getPostProcedureRecoveryState === 'function') ? getPostProcedureRecoveryState() : null;
+    if (postProc && postProc.active && postProc.shiftPreToMeal && ['supp_eve_creatine', 'supp_eve_collagen'].includes(item.id)) {
+        return {
+            targetSlotId: 'slot_dinner',
+            timing: 'ช่วงบ่าย / หลังมื้ออาหาร (Day 1–2 พักซ้อมหลังฉีดหน้า)',
+            timingTag: fcIcon('refresh-cw') + ' ช่วงบ่าย/มื้ออาหาร',
+            badgeText: ' พักฟื้นหลังฉีดหน้า',
+            moveOutText: 'ย้ายไปทานช่วงบ่าย/มื้ออาหารแล้ว'
+        };
+    }
     const omadMoveIds = ['supp_lunch_acv', 'supp_lunch_vitc', 'supp_lunch_asta', 'supp_lunch_fishoil'];
     if (item.shiftMoveToLunch && (mode === 'shift' || mode === 'travel')) {
         const toDinner = isOmad;
@@ -1917,6 +1931,29 @@ function renderSupplementsUI() {
                 <div style="font-size:10.5px; font-weight:700; color:#475569; margin-top:2px;">B Complex • Vida • Asta</div>
             </div>
         </div>
+
+        ${(() => {
+            const postProc = (typeof getPostProcedureRecoveryState === 'function') ? getPostProcedureRecoveryState() : null;
+            if (!postProc || !postProc.active) {
+                return `<div style="margin-bottom:10px; display:flex; justify-content:flex-end;">
+                    <button type="button" class="btn sm" onclick="togglePostProcedureRecovery(true)" style="width:auto; padding:5px 10px; font-size:11px; border-radius:99px; background:var(--card2); border:1px solid var(--line); color:var(--dim); font-weight:700;">${fcIcon('shield-alert')} เปิดโหมดพักฟื้นหลังฉีดหน้า (7 วัน)</button>
+                </div>`;
+            }
+            return `
+            <div class="card" style="margin-bottom:12px; background:linear-gradient(135deg, #fff7ed 0%, #fef2f2 100%); border:1.5px solid #fdba74;">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; flex-wrap:wrap;">
+                    <div style="font-size:13.5px; font-weight:900; color:#c2410c;">
+                        ${fcIcon('shield-alert')} โหมดพักฟื้นหลังฉีดหน้า (Day ${postProc.dayNum}/7 • ${postProc.phaseTitle})
+                    </div>
+                    <button type="button" class="btn sm" onclick="togglePostProcedureRecovery(false)" style="width:auto; padding:3px 9px; font-size:10.5px; border-radius:99px; background:#fff; border:1px solid #fdba74; color:#c2410c; font-weight:800;">ปิดโหมดนี้</button>
+                </div>
+                <div style="font-size:11.5px; color:#334155; margin-top:6px; line-height:1.5;">
+                    <div>• <b>ยาปฏิชีวนะ AX 500 mg (Amoxicillin):</b> ทานให้ครบ 28 เม็ด (ไม่ทำให้หลุด IF; ถ้าคลื่นไส้ทานพร้อมอาหารได้)</div>
+                    <div>• <b>Probiotic (ก่อนนอน):</b> <span style="color:#dc2626; font-weight:800;">ต้องทานห่างจาก AX 500 mg มื้อสุดท้าย ≥ 2–3 ชั่วโมง</span></div>
+                    <div>• <b>Day 1–2 (28–29 พ.ย.):</b> พัก <b>Fish Oil, Astaxanthin, L-Carnitine</b> ชั่วคราว • ย้าย <b>Creatine + Collagen</b> ไปช่วงบ่าย/มื้ออาหาร • <b>งดแอลกอฮอล์ 100%</b></div>
+                </div>
+            </div>`;
+        })()}
 
         ${slotsHtml}
 

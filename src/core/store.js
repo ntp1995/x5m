@@ -478,7 +478,14 @@ function computeDynamicTDEE(customWeight) {
 
 function getTodayEffectiveDayType() {
     const todayIso = iso();
-    const tc = (D && D.checks) ? D.checks.find(x => x.d === todayIso) : null;
+    const tc = (D && D.checks) ? D.checks.find(x => x && x.d === todayIso) : null;
+
+    // Post-Procedure Recovery Override (7-day clinic protocol)
+    const postProc = (typeof getPostProcedureRecoveryState === 'function') ? getPostProcedureRecoveryState() : null;
+    if (postProc && postProc.active) {
+        if (postProc.phase === 'REST_STRICT') return 'rest';
+        if (postProc.phase === 'ZONE2_INDOOR_CARDIO') return 'cardio';
+    }
 
     // Shift-Duty / Late-Duty protection mode takes highest precedence -> Rest Day
     if (typeof isShiftDutyToday === 'function' && isShiftDutyToday()) {
@@ -867,6 +874,21 @@ function buildSystemAlerts() {
         } catch (e) { return new Date().getHours(); }
     })();
 
+    // 0. Post-Procedure Recovery Mode (7-Day Clinic Override)
+    const postProc = (typeof getPostProcedureRecoveryState === 'function') ? getPostProcedureRecoveryState() : null;
+    if (postProc && postProc.active) {
+        alerts.push({
+            id: 'post_procedure',
+            level: 'critical',
+            severity: 0,
+            icon: 'shield-alert',
+            title: `พักฟื้นหลังฉีดหน้า (Day ${postProc.dayNum}/7 • ${postProc.phaseTitle})`,
+            desc: `${postProc.workoutNote} • ทาน AX 500mg ให้ครบ & เว้น Probiotic 2-3 ชม. • งดแอลกอฮอล์ 100%`,
+            actionLabel: 'ดูตารางยา & อาหารเสริม',
+            actionJs: "closeSystemAlertsModal(); go('supps');"
+        });
+    }
+
     // 1. Plateau / Auto-Refeed / Rapid Loss
     const rawP = detectPlateauRaw();
     if (rawP.isPlateau) {
@@ -1154,6 +1176,85 @@ window.openSystemAlertsModal = openSystemAlertsModal;
 window.closeSystemAlertsModal = closeSystemAlertsModal;
 window.toggleHomeAlertsCollapse = toggleHomeAlertsCollapse;
 window.renderHomeAlertsUI = renderHomeAlertsUI;
+
+/* ============ POST-PROCEDURE 7-DAY RECOVERY PROTOCOL ============ */
+function getPostProcedureRecoveryState(targetDateStr) {
+    const todayIso = targetDateStr || iso();
+    const cfgObj = (typeof D !== 'undefined' && D && D.cfg && D.cfg.postProcedureRecovery) ? D.cfg.postProcedureRecovery : null;
+    const startDate = (cfgObj && cfgObj.startDate) ? cfgObj.startDate : '2026-11-28';
+    const totalDays = (cfgObj && cfgObj.days) ? Number(cfgObj.days) : 7;
+
+    if (cfgObj && cfgObj.enabled === false) {
+        return { active: false, manualOff: true, startDate, dayNum: 0, phase: 'NORMAL' };
+    }
+
+    const startMs = new Date(startDate + 'T00:00:00+07:00').getTime();
+    const todayMs = new Date(todayIso + 'T00:00:00+07:00').getTime();
+    const dayNum = Math.floor((todayMs - startMs) / 864e5) + 1;
+    const inAutoWindow = dayNum >= 1 && dayNum <= totalDays;
+    const isForcedOn = !!(cfgObj && cfgObj.enabled === true);
+
+    if (!inAutoWindow && !isForcedOn) {
+        return { active: false, startDate, dayNum, phase: 'NORMAL' };
+    }
+
+    const effDay = Math.max(1, Math.min(totalDays, dayNum >= 1 ? dayNum : 1));
+    let phase = 'MODERATE_WORKOUT';
+    let phaseTitle = 'เวทเบา 70–80%';
+    let workoutKey = null; // keep schedule but cap intensity
+    let workoutNote = 'กลับมาเล่นเวท 70–80% คุมหายใจ เลี่ยงการเบ่งหนัก (Valsalva) และงดซาวน่า/แดดจัด';
+    let pauseSupps = [];
+    let shiftPreToMeal = false;
+
+    if (effDay <= 2) {
+        phase = 'REST_STRICT';
+        phaseTitle = 'งดซ้อม/งดเหงื่อ';
+        workoutKey = 'R';
+        workoutNote = 'งดเวท/คาร์ดิโอ/เหงื่อออก ให้รูเข็มและแผลกดสิวปิดสนิท (เดินเบา NEAT ห้องแอร์)';
+        pauseSupps = ['supp_lunch_fishoil', 'supp_din_fishoil', 'supp_lunch_asta', 'supp_morn_carnitine'];
+        shiftPreToMeal = true;
+    } else if (effDay <= 4) {
+        phase = 'ZONE2_INDOOR_CARDIO';
+        phaseTitle = 'Zone 2 ห้องแอร์';
+        workoutKey = 'Z';
+        workoutNote = 'เดินเร็ว/ปั่นจักรยาน Zone 2 ในห้องแอร์ 30–45 นาที คุม HR ไม่ให้หน้าแดงจัด แล้วล้างหน้าทันที';
+    }
+
+    return {
+        active: true,
+        startDate,
+        totalDays,
+        dayNum: effDay,
+        phase,
+        phaseTitle,
+        workoutKey,
+        workoutNote,
+        pauseSupps,
+        shiftPreToMeal,
+        intensityCapPct: effDay >= 5 ? 75 : (effDay >= 3 ? 50 : 0)
+    };
+}
+
+function togglePostProcedureRecovery(forceState) {
+    if (typeof D === 'undefined' || !D) return;
+    if (!D.cfg) D.cfg = {};
+    const cur = getPostProcedureRecoveryState();
+    const nextEnabled = (forceState !== undefined) ? !!forceState : !cur.active;
+    D.cfg.postProcedureRecovery = {
+        enabled: nextEnabled,
+        startDate: nextEnabled && (!cur.active || cur.dayNum > 7 || cur.dayNum < 1) ? iso() : ((D.cfg.postProcedureRecovery && D.cfg.postProcedureRecovery.startDate) || '2026-11-28'),
+        days: 7
+    };
+    if (typeof save === 'function') save();
+    if (typeof render === 'function') render();
+    if (typeof renderSupplements === 'function') renderSupplements();
+    if (typeof msg === 'function') {
+        msg(fcIcon(nextEnabled ? 'shield-alert' : 'check-circle') + (nextEnabled ? ' เปิดโหมดพักฟื้นหลังฉีดหน้า 7 วันแล้ว' : ' ปิดโหมดพักฟื้นหลังฉีดหน้า กลับสู่โปรแกรมปกติ'));
+    }
+}
+
+window.getPostProcedureRecoveryState = getPostProcedureRecoveryState;
+window.togglePostProcedureRecovery = togglePostProcedureRecovery;
 
 
 

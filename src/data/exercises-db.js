@@ -155,6 +155,12 @@ const SAFE = { rdl: 'thrust', swing: 'bmarch', wheel: 'w_deadbug', row: 'csrow' 
         n: 'Active Recovery', ic: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--vio)"><path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/></svg>', warm: 'lite', kcal: 180, items: [
             { e: 'walk', sets: 1, type: 'time', t: 1800, after: 60 }]
     },
+    QW: {
+        n: 'Quick Win 10 นาที (โหมดวันล้า/ขี้เกียจ)', ic: '', warm: 'none', cool: 'none', kcal: 85, items: [
+            { e: 'bw_squat', sets: 2, type: 'reps', r: '15 ครั้ง', rest: 30, after: 30 },
+            { e: 'pushup', sets: 2, type: 'reps', r: '10-12 ครั้ง', rest: 30, after: 30 },
+            { e: 'w_bird', sets: 2, type: 'reps', r: '8 ครั้ง/ข้าง', rest: 25, after: 0 }]
+    },
     T: {
         n: 'Hotel / Travel Bodyweight (ไร้ดัมเบล)', ic: '', warm: 'lite', kcal: 155, items: [
             { e: 'bw_squat', sets: 3, type: 'reps', r: '15 ครั้ง', rest: 40, after: 45 },
@@ -307,7 +313,8 @@ function getExerciseWeightInfo(k) {
     };
 }
 
-const SCHED = ['R', 'A', 'Z', 'B', 'H', 'R', 'C'];
+// Minimum Effective Dose (4 days/week default: 3 Strength + 1 Zone 2 + 3 true Rest days to prevent CNS burnout)
+const SCHED = ['R', 'A', 'R', 'B', 'Z', 'R', 'C'];
 const DN = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
 
 const GOAL_TRAINING_PROFILES = {
@@ -346,8 +353,8 @@ const GOAL_TRAINING_PROFILES = {
 };
 
 function getWeeklyDaysTarget() {
-    const raw = (typeof D !== 'undefined' && D.cfg && D.cfg.weeklyDays) ? parseInt(D.cfg.weeklyDays, 10) : 5;
-    return [3, 4, 5, 6].includes(raw) ? raw : 5;
+    const raw = (typeof D !== 'undefined' && D.cfg && D.cfg.weeklyDays) ? parseInt(D.cfg.weeklyDays, 10) : 4;
+    return [3, 4, 5, 6].includes(raw) ? raw : 4;
 }
 
 function getGoalTrainingProfile(goalType) {

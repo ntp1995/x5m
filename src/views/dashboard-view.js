@@ -960,34 +960,58 @@ function render() {
         seminar: ' วันอบรม — พัก/เดินเบาๆ (เลือกซ้อมในห้องพักได้)',
         travel: ' วันเดินทาง-เที่ยว — พัก/เดินเที่ยว (เลือกซ้อมในห้องพักได้)'
     };
-    const primaryTargetKey = isLinkedRestMode ? 'R' : tk;
+    const postProc = (typeof getPostProcedureRecoveryState === 'function') ? getPostProcedureRecoveryState() : null;
+    const isPostProcActive = !!(postProc && postProc.active);
+    const effectiveScheduledKey = (isPostProcActive && postProc.workoutKey) ? postProc.workoutKey : tk;
+    const primaryTargetKey = isLinkedRestMode ? 'R' : effectiveScheduledKey;
+    const primaryTargetWorkout = W[primaryTargetKey] || t;
     const primaryBtnText = isLinkedRestMode
         ? `${fcIcon('leaf')} เดินเบาๆ / ยืดฟื้นฟู (~${estMin('R')} นาที)`
-        : startBtnTxt;
+        : (isPostProcActive && postProc.phase === 'REST_STRICT'
+            ? `${fcIcon('leaf')} เดินเบาๆ / พักฟื้นหลังฉีดหน้า (~${estMin('R')} นาที)`
+            : (isPostProcActive && postProc.phase === 'ZONE2_INDOOR_CARDIO'
+                ? `${fcIcon('footprints')} เดิน/ปั่น Zone 2 ห้องแอร์ (~${estMin('Z')} นาที)`
+                : (isPostProcActive && postProc.phase === 'MODERATE_WORKOUT'
+                    ? `${fcIcon('dumbbell')} ซ้อมเบา 70–80% (~${estMin(primaryTargetKey)} นาที)`
+                    : startBtnTxt)));
+    const postProcBannerHtml = isPostProcActive ? `
+        <div style="margin-top:8px; padding:8px 10px; border-radius:10px; background:rgba(234,88,12,0.22); border:1px solid rgba(253,186,116,0.55); font-size:11.5px; color:#fff7ed; line-height:1.45;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                <span style="font-weight:900; color:#fed7aa;">${fcIcon('shield-alert')} พักฟื้นหลังฉีดหน้า Day ${postProc.dayNum}/7 • ${postProc.phaseTitle}</span>
+                <button type="button" onclick="togglePostProcedureRecovery(false)" style="background:rgba(255,255,255,0.16); border:1px solid rgba(255,255,255,0.3); color:#fff; font-size:10px; font-weight:700; padding:2px 7px; border-radius:99px; cursor:pointer;">ปิดโหมด</button>
+            </div>
+            <div style="margin-top:2px; font-size:11px; color:#ffedd5;">${postProc.workoutNote}</div>
+        </div>
+    ` : '';
     const linkedRestBannerHtml = isLinkedRestMode ? `
         <div style="margin-top:8px; padding:8px 10px; border-radius:10px; background:rgba(15,23,42,0.55); border:1px solid rgba(255,255,255,0.22); font-size:11.5px; color:#e2e8f0; line-height:1.45;">
             <div style="font-weight:800; color:#fde68a;">${linkedModeLabels[effectiveDayMode] || ' โหมดพักฟื้นตัว'}</div>
             <div style="margin-top:2px; font-size:11px; color:#cbd5e1;">เชื่อมกับหน้าวิตามินอัตโนมัติ (ตารางหลัก: ${t.n}) • อยากขยับตัวกดซ้อมไร้ดัมเบลด้านล่างได้ครับ</div>
         </div>
     ` : '';
-    const hotelBtnHtml = isLinkedRestMode ? `
+    const quickWinBtnHtml = (!isPostProcActive || postProc.phase !== 'REST_STRICT') ? `
+        <button type="button" class="btn sm" style="margin-top:8px; width:100%; background:rgba(255,255,255,0.14); color:#e2e8f0; border:1px solid rgba(255,255,255,0.28); border-radius:99px; font-weight:800;" onclick="startW('QW')">
+            ${fcIcon('zap')} วันล้า/ขี้เกียจ? กด Quick Win 10 นาที (3 ท่าจบ ไม่เครียด)
+        </button>
+    ` : '';
+    const hotelBtnHtml = (isLinkedRestMode ? `
         <button type="button" class="btn sm" style="margin-top:8px; width:100%; background:rgba(16,185,129,0.24); color:#a7f3d0; border:1px solid rgba(16,185,129,0.45); border-radius:99px; font-weight:800;" onclick="startW('T')">
             ${fcIcon('building')} ซ้อมไร้ดัมเบลในห้องพัก (~${estMin('T')} นาที • Full Body Bodyweight)
         </button>
-    ` : '';
+    ` : '') + postProcBannerHtml + quickWinBtnHtml;
 
-    const bgImgMap = { A: 'hero_A.jpg', B: 'hero_B.jpg', C: 'hero_C.jpg', Z: 'hero_Z.jpg', H: 'hero_H.jpg', R: 'hero_R.jpg', T: 'hero_R.jpg' };
+    const bgImgMap = { A: 'hero_A.jpg', B: 'hero_B.jpg', C: 'hero_C.jpg', Z: 'hero_Z.jpg', H: 'hero_H.jpg', R: 'hero_R.jpg', T: 'hero_R.jpg', QW: 'hero_A.jpg' };
     const heroBgImg = bgImgMap[primaryTargetKey] || 'landing_bg.jpg';
     document.getElementById('todayBox').innerHTML = `
     <div class="hw-hero-card" style="background-image:url('${heroBgImg}');">
         <div class="hw-hero-overlay"></div>
         <div class="hw-hero-content">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-                <span style="background:rgba(255,255,255,0.18); backdrop-filter:blur(6px); color:#fff; font-size:11px; font-weight:800; padding:4px 10px; border-radius:99px;">วัน${DN[dow]} • ~${estMin(primaryTargetKey)} นาที • ~${(primaryTargetKey === 'Z' && morningM >= 30 && !D.forceFullCardio) ? 140 : W[primaryTargetKey].kcal} kcal</span>
+                <span style="background:rgba(255,255,255,0.18); backdrop-filter:blur(6px); color:#fff; font-size:11px; font-weight:800; padding:4px 10px; border-radius:99px;">วัน${DN[dow]} • ~${estMin(primaryTargetKey)} นาที • ~${(primaryTargetKey === 'Z' && morningM >= 30 && !D.forceFullCardio) ? 140 : primaryTargetWorkout.kcal} kcal</span>
                 ${done ? '<span style="background:#10b981; color:#fff; font-size:11px; font-weight:800; padding:4px 10px; border-radius:99px;"> สำเร็จวันนี้</span>' : '<span style="background:rgba(59,130,246,0.35); color:#bfdbfe; font-size:11px; font-weight:800; padding:4px 10px; border-radius:99px;">ภารกิจวันนี้</span>'}
             </div>
             <h2 style="margin:4px 0 6px; font-size:22px; font-weight:900; color:#ffffff; letter-spacing:-0.4px; display:flex; align-items:center; gap:8px;">
-                <span>${isLinkedRestMode ? ' พักฟื้นฟู / Active Recovery' : `${t.ic} ${t.n}`}</span>
+                <span>${isLinkedRestMode ? ' พักฟื้นฟู / Active Recovery' : `${primaryTargetWorkout.ic} ${primaryTargetWorkout.n}`}</span>
             </h2>
             <div style="margin-top:6px; display:flex; flex-wrap:wrap; gap:6px;">
                 ${warmTag} ${coolTag}
