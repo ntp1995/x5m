@@ -1,0 +1,40 @@
+{
+  "project_info": {
+    "project_number": "829215967374",
+    "firebase_url": "https://fitcoachx5-default-rtdb.asia-southeast1.firebasedatabase.app",
+    "project_id": "fitcoachx5",
+    "storage_bucket": "fitcoachx5.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:829215967374:android:22ee41fb0d6e7d871361df",
+        "android_client_info": {
+          "package_name": "com.fitcoach.pro"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "829215967374-6p9o7uicvv17p3nj1c249mopuekecrqk.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCggjXx4oyJoZ7lYBt9lMTfyV-zn6QDa4g"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "829215967374-6p9o7uicvv17p3nj1c249mopuekecrqk.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -876,24 +876,37 @@ async function loginWithGoogle() {
     const provider = new firebase.auth.GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
     const isNativeCapacitor = !!(typeof window !== 'undefined' && window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+    const nativeAuthPlugin = (isNativeCapacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.FirebaseAuthentication) ? window.Capacitor.Plugins.FirebaseAuthentication : null;
     try {
         msg('กำลังเข้าสู่ระบบ Google...');
+        if (nativeAuthPlugin) {
+            // Native Android 1-Tap Google Account Picker -> Firebase JS Credential (zero WebView popup/redirect issues!)
+            const result = await nativeAuthPlugin.signInWithGoogle();
+            const idToken = result && result.credential && result.credential.idToken;
+            if (!idToken) {
+                throw new Error('ไม่ได้รับ Google ID Token จาก Android กรุณาลองใหม่อีกครั้ง');
+            }
+            const credential = firebase.auth.GoogleAuthProvider.credential(idToken);
+            try { localStorage.removeItem('fc_offline_bypass'); } catch (e) {}
+            await fbAuth.signInWithCredential(credential);
+            return;
+        }
         if (isNativeCapacitor) {
-            // Android WebView has no window.opener for popups -> always use full-page redirect
             await fbAuth.signInWithRedirect(provider);
             return;
         }
         await fbAuth.signInWithPopup(provider);
     } catch (err) {
         console.error('Google Sign-in error:', err);
-        if (err.code === 'auth/popup-blocked') {
+        const errMsg = String((err && err.message) || err || '');
+        if (err && err.code === 'auth/popup-blocked') {
             await fbAuth.signInWithRedirect(provider);
-        } else if (err.code === 'auth/configuration-not-found') {
+        } else if (err && err.code === 'auth/configuration-not-found') {
             fcAlert(`ยังไม่ได้เปิดใช้งาน Google Sign-In ใน Firebase!\n\nวิธีแก้ไข:\n1. ไปที่ Firebase Console (โปรเจกต์ fitcoachx5)\n2. ไปที่เมนู Authentication > แท็บ "Sign-in method"\n3. กดเปิดใช้งาน (Enable) Google แล้วกด Save ครับ`);
-        } else if (err.code === 'auth/unauthorized-domain') {
+        } else if (err && err.code === 'auth/unauthorized-domain') {
             fcAlert(`โดเมนนี้ (${window.location.hostname}) ยังไม่ได้รับอนุญาตใน Firebase!\n\nกรุณาไปที่ Firebase Console > Authentication > Settings > Authorized domains แล้วเพิ่ม ${window.location.hostname} เข้าไปครับ`);
-        } else if (err.code !== 'auth/popup-closed-by-user') {
-            fcAlert('เข้าสู่ระบบไม่สำเร็จ: ' + err.message);
+        } else if ((err && err.code !== 'auth/popup-closed-by-user') && !/cancel/i.test(errMsg)) {
+            fcAlert('เข้าสู่ระบบไม่สำเร็จ: ' + errMsg);
         }
         renderAuthUI();
     }
@@ -913,6 +926,10 @@ async function logoutGoogle() {
     setHydrationState('IDLE');
     try {
         localStorage.removeItem('fc_hydrated_uid');
+        localStorage.removeItem('fc_offline_bypass');
+        if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.FirebaseAuthentication) {
+            await window.Capacitor.Plugins.FirebaseAuthentication.signOut();
+        }
     } catch(e) {}
     await fbAuth.signOut();
     currentUser = null;

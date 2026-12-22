@@ -9,6 +9,7 @@
     "android:prepare": "python _scripts/build_dist.py && npx cap sync android"
   },
   "dependencies": {
+    "@capacitor-firebase/authentication": "^6.3.1",
     "@capacitor/android": "^6.2.0",
     "@capacitor/core": "^6.2.0",
     "@capacitor/haptics": "^6.0.2",
