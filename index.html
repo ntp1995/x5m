@@ -1,0 +1,1277 @@
+﻿<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#0b0f14">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon.svg">
+    <title>FitCoach</title>
+    <!-- Firebase SDK (v10 compat) -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging-compat.js"></script>
+    <!-- FitCoach v3.0 Modular Stylesheets -->
+    <link rel="stylesheet" href="src/styles/tokens.css?v=3.7.0">
+    <link rel="stylesheet" href="src/styles/layout.css?v=3.7.0">
+    <link rel="stylesheet" href="src/styles/components.css?v=3.7.0">
+    <link rel="stylesheet" href="src/styles/views-workout.css?v=3.7.0">
+    <link rel="stylesheet" href="src/styles/views-v3.css?v=3.7.0">
+</head>
+
+<body>
+    <!-- Branded Animated Boot Splash -->
+    <div id="fcBootSplash" class="fc-boot-splash" aria-hidden="true">
+        <div id="fcBootLottie" style="margin-bottom:8px;"></div>
+        <div class="fc-boot-logo">fitcoach<span>.</span></div>
+        <div class="fc-boot-bar"><i></i></div>
+        <div style="font-size:12px; color:#64748b; font-weight:700;">กำลังเตรียมข้อมูลสุขภาพของคุณ...</div>
+    </div>
+    <!-- ================= LANDING PAGE ================= -->
+    <div id="p-landing" class="landing-page">
+        <div class="landing-header-unique">
+            <div class="fc-logo">fitcoach<span>.</span></div>
+        </div>
+        <div class="landing-content-unique">
+            <span class="fc-badge">PERSONALIZED FITNESS & AI</span>
+            <h1 class="fc-title">พร้อมปั้นหุ่นฟิต<br>เฉพาะคุณ</h1>
+            <p class="fc-desc">ผู้ช่วยเทรนนิ่งส่วนตัว วิดีโอ 26 ท่า คุมอาหารด้วย AI และซิงก์ข้อมูลสุขภาพปลอดภัยผ่านคลาวด์</p>
+            <button id="authGateBtn" type="button" class="fc-google-btn" onclick="loginWithGoogle()">
+                <svg width="22" height="22" viewBox="0 0 48 48">
+                    <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+                    <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+                    <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.55 10.78l7.98-6.19z"/>
+                    <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+                </svg>
+                <span>เข้าสู่ระบบด้วย Google เพื่อเริ่มต้นใช้งาน</span>
+            </button>
+            <div id="authGateMsg" class="fc-auth-msg">เข้าสู่ระบบเพื่อความปลอดภัยและซิงก์ข้อมูลของคุณ</div>
+        </div>
+    </div>
+
+    <!-- ================= HOME (FitCoach v3.1 WiseMeal + HomeWorkout Inspired) ================= -->
+    <div class="page on" id="p-home">
+        <div class="wrap">
+            <!-- Top Brand Bar (Clean, uncluttered, no overlapping elements) -->
+            <!-- Single-Row Clean Apple Health Top Bar -->
+            <div class="v3-topbar">
+                <div>
+                    <h1 style="margin:0; font-size:24px; font-weight:900; letter-spacing:-0.6px; color:#111827; line-height:1.1;">FitCoach</h1>
+                    <div class="v3-header-meta">
+                        <span id="phaseTag" style="font-weight:700; color:#111827;">Phase 1</span>
+                        <span>•</span>
+                        <span id="wkTxt" style="font-weight:600; color:#6b7280;"></span>
+                        <span id="hsub" style="display:none;"></span>
+                    </div>
+                </div>
+                <div class="v3-top-actions" style="gap:6px;">
+                    <button type="button" class="v3-header-pill" onclick="openOnboardingWizard(1)" title="ประเมินสุขภาพ & จัดโปรแกรม">
+                        <svg class="fc-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg>
+                        <span>แผนฝึก</span>
+                    </button>
+                    <button type="button" id="fcAlertBellBtn" class="v3-icon-btn" onclick="openSystemAlertsModal()" title="ศูนย์แจ้งเตือนระบบ">
+                        <svg class="fc-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+                        <span id="fcAlertBadge" style="display:none; position:absolute; top:-2px; right:-2px; min-width:16px; height:16px; padding:0 4px; border-radius:99px; background:#ff3b30; color:#fff; font-size:10px; font-weight:800; line-height:16px; text-align:center; border:1.5px solid #fff;">0</span>
+                    </button>
+                    <div id="cloudSyncPill" class="v3-header-pill" onclick="handleCloudSyncPillClick()" style="padding:0 9px; gap:5px;" title="สถานะ Cloud First Sync แตะเพื่อซิงก์">
+                        <span id="cloudSyncDot" style="display:inline-block; width:6.5px; height:6.5px; border-radius:50%; background:#34c759;"></span>
+                        <span id="cloudSyncTxt" style="font-size:11px; color:#374151;">ซิงก์แล้ว</span>
+                    </div>
+                    <div id="userHeaderBadge" onclick="go('sync')" style="cursor:pointer; display:none;"></div>
+                </div>
+            </div>
+
+            <!-- Scrollable History Calendar Strip -->
+            <div id="v3WeekCalendarStrip" class="wm-cal-strip"></div>
+
+            <!-- Urgent System Alerts (renders only when needed) -->
+            <div id="homeSystemAlertsMount" style="margin-bottom:10px;"></div>
+
+            <!-- LOCAL AI DAILY COACH BRIEFING CARD (100% On-Device) -->
+            <div id="localAiCoachCard" style="margin-bottom:12px;"></div>
+
+            <!-- HERO 1: TODAY'S HEALTH & NUTRITION RINGS -->
+            <div class="card" id="dailyNutritionCard" style="margin-bottom:12px;"></div>
+
+            <!-- HERO 2: TODAY'S WORKOUT MISSION (Action-First) -->
+            <div id="todayBox" style="margin-bottom:12px;"></div>
+
+            <!-- HERO 3: HEALTH VITALS BENTO (Water, Steps, Morning Weight, Supplements) -->
+            <div class="fc-sec-label">
+                <span>ตัวชี้วัดสุขภาพวันนี้</span>
+                <button type="button" onclick="go('stat')" style="background:none; border:none; color:#007aff; font-size:12px; font-weight:700; cursor:pointer; padding:0;">ดูสถิติทั้งหมด ›</button>
+            </div>
+            <div id="dailyVitalsGrid" style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px;"></div>
+            <div class="card" id="homeMorningWeighCard" style="margin-bottom:10px;"></div>
+            <div class="card" id="homeSuppCard" style="margin-bottom:10px;"></div>
+
+            <!-- Clean 2-Tile Deep Insights Shortcuts (replaces cluttered Home accordions) -->
+            <div class="fc-home-shortcuts">
+                <button type="button" class="fc-shortcut-tile" onclick="go('prog')">
+                    <div>
+                        <div>ตารางฝึกสัปดาห์นี้</div>
+                        <div class="fc-shortcut-sub">จัดการวันฝึก & Back-Safe</div>
+                    </div>
+                    <span style="color:#9ca3af; font-size:16px;">›</span>
+                </button>
+                <button type="button" class="fc-shortcut-tile" onclick="openWeeklyReportModal()">
+                    <div>
+                        <div>สรุปผล 7 วัน</div>
+                        <div class="fc-shortcut-sub">น้ำหนัก โปรตีน & การฟื้นฟู</div>
+                    </div>
+                    <span style="color:#9ca3af; font-size:16px;">›</span>
+                </button>
+            </div>
+
+            <!-- Backward compatibility hidden DOM targets for legacy Home renderers -->
+            <div id="dailyTracker" style="display:none;"></div>
+            <div style="display:none;" aria-hidden="true">
+                <div id="bodyCompCard">
+                    <span id="curW">--</span><span id="delta"></span><i id="wBar"></i>
+                    <span id="wStartTxt"></span><span id="wTargetTxt"></span>
+                    <span id="sBF"></span><span id="sMuscle"></span><span id="sHRV"></span><span id="sPain"></span>
+                    <span id="lastWeighTxt"></span><span id="bodyStreakBadge"></span><span id="sSync"></span>
+                </div>
+                <div id="weeklySummaryCard"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= PROGRAM ================= -->
+    <div class="page" id="p-prog">
+        <div class="wrap">
+            <h1>โปรแกรมฝึกซ้อม</h1>
+            <div class="sub" style="margin-bottom:10px">ปรับตารางตามเป้าหมายสรีรวิทยาและจำนวนวัน/สัปดาห์อัตโนมัติ</div>
+
+            <!-- Segmented Sub-Tabs for Program Page -->
+            <div class="wm-body-segmented-tabs" style="margin-bottom:14px;">
+                <button type="button" class="wm-body-seg-btn active" id="tabProgPlan" onclick="switchProgSubTab('plan')"><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg> ตารางหลัก</button>
+                <button type="button" class="wm-body-seg-btn" id="tabProgExtra" onclick="switchProgSubTab('extra')"><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg> ชาเลนจ์ & เฉพาะจุด</button>
+                <button type="button" class="wm-body-seg-btn" id="tabProgRecovery" onclick="switchProgSubTab('recovery')"><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg> ฟื้นฟู & น้ำหนัก</button>
+            </div>
+
+            <!-- SUB-TAB 1: ตารางหลัก -->
+            <div id="progTabPlan">
+                <div id="v3WeeklyGoalCard"></div>
+
+                <!-- Weekly Schedule, Back-Safe & Reset Program Card -->
+                <div class="card" style="margin-top:12px;">
+                    <div class="row" style="align-items:center; margin-bottom:10px;">
+                        <h3 style="display:flex;align-items:center;gap:6px;margin:0;font-size:15.5px;font-weight:800;">
+                            <span style="color:#007aff;display:inline-flex;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg></span>
+                            ตารางฝึกสัปดาห์นี้ & การจัดการโปรแกรม
+                        </h3>
+                    </div>
+                    <label class="sw" style="margin:0 0 12px 0;">
+                        <input type="checkbox" id="bsMode" onchange="toggleBS()">
+                        <span><b style="font-size:13.5px">โหมดหลังปลอดภัย (Back-Safe)</b>
+                            <div class="sub" style="font-size:11.5px">สลับท่าเสี่ยงหลังล่างอัตโนมัติ — เปิดไว้จนกว่าจะหายปวด 2 สัปดาห์ติด</div>
+                        </span>
+                    </label>
+                    <div id="weekBox"></div>
+                    <div id="schCtrls" style="display:flex;gap:8px;margin-top:12px;justify-content:center;flex-wrap:wrap;"></div>
+                </div>
+
+                <h2 style="margin-top:14px;"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M14.4 14.4l-4.8-4.8"/><path d="M6.5 10.8l-4.3 4.3a2 2 0 0 0 2.8 2.8l4.3-4.3"/><path d="M17.5 13.2l4.3-4.3a2 2 0 0 0-2.8-2.8l-4.3 4.3"/><path d="M2.2 16.2l3 3"/><path d="M18.8 4.8l-3 3"/><path d="M7 9l8 8"/><path d="M9 7l8 8"/></svg>️ รายละเอียดแต่ละวัน</h2>
+                <div class="chips" id="wSel"></div>
+                <div id="wDetail"></div>
+                <div id="phaseList" style="margin-top:14px;"></div>
+            </div>
+
+            <!-- SUB-TAB 2: ชาเลนจ์ & เฉพาะจุด -->
+            <div id="progTabExtra" style="display:none;">
+                <div id="v3ChallengesAndFocus"></div>
+            </div>
+
+            <!-- SUB-TAB 3: ฟื้นฟู & น้ำหนัก -->
+            <div id="progTabRecovery" style="display:none;">
+                <div class="card" id="v3MuscleRecoveryCard"></div>
+
+                <!-- ================= PERIODIZED WEIGHT PROGRESSION ================= -->
+                <div class="card" style="margin-top:16px;">
+                    <div class="row" style="align-items:center;">
+                        <div>
+                            <h3 style="font-size:16px;"><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6.5 6.5 11 11"/><path d="m21 21-1-1"/><path d="m3 3 1 1"/><path d="m18 22 4-4"/><path d="m2 6 4-4"/><path d="m3 10 7-7"/><path d="m14 21 7-7"/></svg> น้ำหนักอุปกรณ์ตามโปรแกรม 5 เฟส</h3>
+                            <div class="sub" style="margin-top:2px;" id="weightProgPhaseLabel">จัดน้ำหนักตามสัปดาห์ & ปรับแต่งยืดหยุ่น</div>
+                        </div>
+                        <div style="display:flex;gap:6px;">
+                            <button class="btn sm g" onclick="showWeightTableModal()" style="font-size:12px;padding:6px 10px;"><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" x2="12" y1="20" y2="10"/><line x1="18" x2="18" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="16"/></svg> ตาราง 5 เฟส</button>
+                            <button class="btn sm g" onclick="resetAllWeightsToProgram()" style="font-size:12px;padding:6px 8px;" title="รีเซ็ตทุกท่ากลับเป็นค่ามาตรฐาน"><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg> รีเซ็ต</button>
+                        </div>
+                    </div>
+                    <div id="weightProgressionList" style="margin-top:12px;display:grid;gap:8px;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= STATS ================= -->
+    <div class="page" id="p-stat">
+        <div class="wrap">
+            <!-- Top Header matching WiseMeal screenshot -->
+            <div class="wm-body-header">
+                <button type="button" class="wm-body-nav-btn" onclick="go('home')" title="ย้อนกลับ">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                </button>
+                <h1 class="wm-body-title">ข้อมูลร่างกาย</h1>
+                <button type="button" class="wm-body-nav-btn" onclick="openBodySettingsModal()" title="การตั้งค่าน้ำหนัก">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+                </button>
+            </div>
+
+            <!-- Segmented Top Tabs: น้ำหนัก | ร่างกาย -->
+            <div class="wm-body-segmented-tabs">
+                <button type="button" class="wm-body-seg-btn active" id="tabBodyWeight" onclick="switchBodySubTab('weight')">น้ำหนัก</button>
+                <button type="button" class="wm-body-seg-btn" id="tabBodyCircumference" onclick="switchBodySubTab('body')">ร่างกาย</button>
+            </div>
+
+            <!-- ================= SUB-TAB 1: น้ำหนัก (Morning Weight) ================= -->
+            <div id="bodyWeightSection">
+                <!-- Card 1: Current Weight Hero Card -->
+                <div class="wm-body-card">
+                    <div style="font-size:14px; font-weight:700; color:var(--tx); margin-bottom:6px;">ปัจจุบัน</div>
+                    <div style="display:flex; align-items:baseline; gap:6px; margin-bottom:16px;">
+                        <span id="wmCurrentWeight" style="font-size:38px; font-weight:900; color:var(--tx); letter-spacing:-0.5px;">78.0</span>
+                        <span style="font-size:18px; font-weight:800; color:var(--tx); opacity:0.85;">kg</span>
+                    </div>
+                    <button type="button" class="wm-primary-green-btn" onclick="openMorningWeighInModal()">
+                        บันทึกน้ำหนัก
+                    </button>
+                    <div class="wm-weight-trajectory-row">
+                        <div class="wm-weight-traj-item" onclick="promptEditStartWeight()">
+                            <span class="wm-weight-traj-label">เริ่ม</span>
+                            <span class="wm-weight-traj-val"><span id="wmStartWeightVal">78.0</span> kg</span>
+                            <span class="wm-pencil-icon"><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg></span>
+                        </div>
+                        <div class="wm-weight-traj-arrow">»</div>
+                        <div class="wm-weight-traj-item" onclick="promptEditTargetWeight()">
+                            <span class="wm-weight-traj-label">เป้าหมาย</span>
+                            <span class="wm-weight-traj-val"><span id="wmTargetWeightVal">70.0</span> kg</span>
+                            <span class="wm-pencil-icon"><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 2: Educational Insight Card -->
+                <div class="wm-body-card wm-insight-card">
+                    <div class="wm-insight-content">
+                        <div class="wm-insight-title">ความจริงที่น่าตกใจเกี่ยวกับพฤติกรรมการชั่งน้ำหนักของคุณ</div>
+                        <button type="button" class="wm-insight-btn" onclick="openWeightInsightModal()">เรียนรู้เพิ่มเติม</button>
+                    </div>
+                    <div class="wm-insight-visual">
+                        <img src="insight_scale.jpg" alt="Smart Weight Scale" style="width:82px; height:82px; object-fit:cover; border-radius:14px; border:1px solid #e2e8f0;">
+                    </div>
+                </div>
+
+                <!-- Card 2.5: Anti-Plateau & Dynamic TDEE Protocol Card (skill.md) -->
+                <div class="wm-body-card wm-insight-card" style="background:#eff6ff; border-color:#bfdbfe; cursor:pointer;" onclick="openAntiPlateauModal()">
+                    <div class="wm-insight-content">
+                        <div class="wm-insight-title" style="color:#0369a1;"><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg> แผนป้องกันโยโย่ & Dynamic TDEE 4 รูปแบบวัน</div>
+                        <div style="font-size:11px; color:#475569; margin-top:2px; margin-bottom:8px;">คำนวณพลังงานผันแปรตามวันพัก/เวท/คาร์ดิโอ พร้อมตรวจจับน้ำหนักค้าง</div>
+                        <button type="button" class="wm-insight-btn" style="background:#0284c7; color:#fff;" onclick="openAntiPlateauModal()">ดูตาราง & วินิจฉัย</button>
+                    </div>
+                    <div class="wm-insight-visual" style="display:flex; align-items:center; justify-content:center;">
+                        <img src="insight_tape.jpg" alt="Body Measurement & Hydration" style="width:76px; height:76px; object-fit:cover; border-radius:14px; border:1px solid #bfdbfe;">
+                    </div>
+                </div>
+
+                <!-- Card 3: Interactive Weight Trend Card -->
+                <div class="wm-body-card">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <div style="font-size:17px; font-weight:800; color:var(--tx); display:flex; align-items:center; gap:6px;">
+                            น้ำหนัก <span style="font-size:14px; opacity:0.5;">›</span>
+                        </div>
+                        <button class="btn sm" onclick="openWeeklyReportModal()" style="font-size:11.5px; padding:4px 10px; background:linear-gradient(135deg, var(--acc) 0%, #d97706 100%); color:#fff; font-weight:700; border-radius:8px; cursor:pointer;"><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" x2="12" y1="20" y2="10"/><line x1="18" x2="18" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="16"/></svg> AI สรุปสัปดาห์</button>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:8px; font-size:13px; color:var(--dim); margin-top:6px; flex-wrap:wrap;">
+                        <span>เฉลี่ย: <b id="wmAvgWeightVal" style="color:var(--tx)">78.0 kg</b></span>
+                        <span style="opacity:0.3">•</span>
+                        <span>เป้าหมาย: <b id="wmChartTargetWeightVal" style="color:#10b981">70.0 kg</b></span>
+                    </div>
+
+                    <!-- Period Filter Tabs: สัปดาห์ | เดือน | ไตรมาส -->
+                    <div class="wm-period-filter-group">
+                        <button type="button" class="wm-period-btn active" id="btnFilterWeek" onclick="setWeightChartFilter('week')">สัปดาห์</button>
+                        <button type="button" class="wm-period-btn" id="btnFilterMonth" onclick="setWeightChartFilter('month')">เดือน</button>
+                        <button type="button" class="wm-period-btn" id="btnFilterQuarter" onclick="setWeightChartFilter('quarter')">ไตรมาส</button>
+                    </div>
+
+                    <!-- Chart Container (keeps id="chart" for backward-compatibility!) -->
+                    <div id="chart" style="margin-top:14px; min-height:160px;"></div>
+                </div>
+
+                <!-- Clinical InBody Radar Card -->
+                <div class="card" id="v3StatsInBodyCard" style="margin-top:12px;"></div>
+
+                <details class="card" style="margin-top:12px">
+                    <summary style="cursor:pointer; font-weight:700; font-size:13.5px; display:flex; justify-content:space-between; align-items:center; user-select:none;">
+                        <span style="display:flex; align-items:center; gap:6px;"><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg> บันทึกเช็กอินย้อนหลัง (ถ้ามี)</span>
+                        <span class="tag gr" style="font-size:11px; padding:2px 8px;">เปิด/ปิดฟอร์ม <svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+                    </summary>
+                    <div class="g2" style="margin-top:12px">
+                        <input id="inW" type="number" step="0.1" placeholder="น้ำหนัก (กก.)">
+                        <input id="inBF" type="number" step="0.1" placeholder="ไขมัน %">
+                        <input id="inMuscle" type="number" step="0.1" placeholder="กล้ามเนื้อ (กก.)">
+                        <input id="inSteps" type="number" step="100" placeholder="ก้าวเดิน (ก้าว)">
+                        <input id="inHRV" type="number" placeholder="HRV (ms)">
+                        <input id="inPain" type="number" min="0" max="10" placeholder="ปวดหลัง 0-10">
+                        <input id="inCal" type="number" placeholder="แคลอรี่ (kcal)">
+                        <input id="inProtein" type="number" placeholder="โปรตีน (กรัม)">
+                        <input id="inWater" type="number" step="50" min="0" max="10000" placeholder="น้ำ (มล. / ml)">
+                    </div>
+                    <button class="btn" style="margin-top:10px" onclick="addCheck()">บันทึกข้อมูลย้อนหลัง</button>
+                </details>
+
+                <div class="card" style="margin-top:12px;">
+                    <h3>แนวโน้มอาการปวดหลัง</h3>
+                    <div id="painChart" style="margin-top:10px"></div>
+                </div>
+                <div class="card">
+                    <h3>แคลอรี่ต่อวัน</h3>
+                    <div id="calChart" style="margin-top:10px"></div>
+                </div>
+                <div class="g2">
+                    <div class="stat">
+                        <div class="v" id="stDone">0</div>
+                        <div class="l">เซสชันสำเร็จ</div>
+                    </div>
+                    <div class="stat">
+                        <div class="v" id="stKcal">0</div>
+                        <div class="l">kcal รวม</div>
+                    </div>
+                </div>
+                <div class="g2" style="margin-top:10px">
+                    <div class="stat">
+                        <div class="v" id="stVol" style="color:var(--acc)">0</div>
+                        <div class="l">น้ำหนักยกสะสม (กก.)</div>
+                    </div>
+                    <div class="stat">
+                        <div class="v" id="stReps" style="color:#38bdf8">0</div>
+                        <div class="l">จำนวนครั้งที่ยก (Reps)</div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="row" style="align-items:center;">
+                        <h3>ประวัติเช็คอินรายวัน</h3>
+                        <span class="sub" id="checkCount"></span>
+                    </div>
+                    <div id="checkHistory" style="margin-top:8px; max-height:260px; overflow-y:auto;"></div>
+                </div>
+                <div class="card">
+                    <h3>ประวัติการฝึก</h3>
+                    <div id="log" style="margin-top:8px"></div>
+                </div>
+            </div>
+
+            <!-- ================= SUB-TAB 2: ร่างกาย (Weekly Body Circumference) ================= -->
+            <div id="bodyCircumferenceSection" style="display:none;">
+                <!-- Weekly Cadence Notice Banner -->
+                <div class="wm-body-cadence-banner">
+                    <div style="font-size:20px;"><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg></div>
+                    <div style="flex:1;">
+                        <div style="font-weight:800; font-size:13.5px; color:var(--tx);">แนะนำวัดสัดส่วนสัปดาห์ละ 1 ครั้ง</div>
+                        <div style="font-size:12px; color:var(--dim); margin-top:2px;">
+                            วัดสัปดาห์ละครั้งในเช้าวันเดียวกัน หลังตื่นนอน เพื่อเห็นการเปลี่ยนแปลงของรูปร่างที่แท้จริง
+                        </div>
+                    </div>
+                    <div id="wmWeeklyMeasureBadge" class="wm-cadence-badge">รอวัดสัปดาห์นี้</div>
+                </div>
+
+                <!-- Interactive Anatomical Body Model Silhouette Card -->
+                <div class="wm-body-card" style="padding:16px 12px; overflow:hidden;">
+                    <div class="wm-body-figure-wrap" id="wmBodyFigureContainer">
+                        <!-- Rendered dynamically by renderBodyFigureAndPins() -->
+                    </div>
+                </div>
+
+                <!-- Measurements Tab Bar & Trend Card -->
+                <div class="wm-body-card">
+                    <!-- Horizontal Tabs for measurements -->
+                    <div class="wm-measure-tabs-bar" id="wmMeasureTabsBar">
+                        <button type="button" class="wm-measure-tab-item active" id="tabPart_waist" onclick="selectMeasurePart('waist')">รอบเอว</button>
+                        <button type="button" class="wm-measure-tab-item" id="tabPart_chest" onclick="selectMeasurePart('chest')">รอบอก</button>
+                        <button type="button" class="wm-measure-tab-item" id="tabPart_thigh" onclick="selectMeasurePart('thigh')">รอบขา</button>
+                        <button type="button" class="wm-measure-tab-item" id="tabPart_hips" onclick="selectMeasurePart('hips')">รอบสะโพก</button>
+                        <button type="button" class="wm-measure-tab-item" id="tabPart_arm" onclick="selectMeasurePart('arm')">รอบแขน</button>
+                        <button type="button" class="wm-measure-tab-edit" onclick="openMeasureHistoryModal()" title="แก้ไขประวัติ"><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg></button>
+                    </div>
+
+                    <!-- Current Part Status & Weekly Chart -->
+                    <div style="display:flex; justify-content:space-between; align-items:baseline; margin-top:14px; margin-bottom:8px;">
+                        <div>
+                            <span id="wmPartTitle" style="font-size:15px; font-weight:800; color:var(--tx);">รอบเอว</span>
+                            <span style="font-size:12px; color:var(--dim); margin-left:6px;">(ล่าสุด: <b id="wmPartCurrentVal" style="color:#10b981;">82.0 ซม.</b>)</span>
+                        </div>
+                        <span id="wmPartChangeBadge" style="font-size:11.5px; font-weight:700; color:#10b981; background:rgba(16,185,129,0.1); padding:2px 8px; border-radius:6px;">-2.0 ซม.</span>
+                    </div>
+
+                    <!-- Circumference Trend Chart -->
+                    <div id="circumferenceTrendChart" style="min-height:140px; margin-top:10px;"></div>
+
+                    <!-- Primary Green Action Button -->
+                    <button type="button" class="wm-primary-green-btn" id="wmLogMeasureBtn" onclick="openMeasureTapeModal()" style="margin-top:16px;">
+                        บันทึกขนาดเอว
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= SYNC ================= -->
+    <div class="page" id="p-sync">
+        <div class="wrap">
+            <h1>ซิงก์ข้อมูล</h1>
+            <div class="sub" style="margin:6px 0 14px">เข้าสู่ระบบด้วย Google เพื่อซิงก์ข้อมูลอัตโนมัติทุกอุปกรณ์</div>
+
+            <!-- Google Account Card -->
+            <div class="card" id="authCard">
+                <!-- Dynamically rendered by renderAuthUI() -->
+            </div>
+
+            <!-- ================= WEARABLES & SMART SCALE (Garmin & Zepp Life via Google Fit) ================= -->
+            <div class="card" id="wearablesSyncCard" style="border:1.5px solid #a7f3d0; background:linear-gradient(135deg, rgba(16,185,129,0.06) 0%, rgba(5,150,105,0.02) 100%); border-radius:16px;">
+                <!-- Dynamically rendered by renderWearablesSyncUI() -->
+            </div>
+
+            <!-- AI Settings -->
+            <div class="card" style="border:1.5px solid #bfdbfe; box-shadow:0 4px 14px rgba(37,99,235,0.06);">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                    <h3 style="margin:0; font-size:16px; font-weight:800; color:#0f172a;"><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg> ตั้งค่า AI (Gemini API Key)</h3>
+                    <span style="font-size:10.5px; font-weight:800; background:#eff6ff; color:#2563eb; padding:3px 8px; border-radius:99px; border:1px solid #bfdbfe;">Google AI</span>
+                </div>
+                <div class="sub" style="margin-bottom:12px; font-size:12px; color:#64748b; line-height:1.5;">ใช้สำหรับสแกนอาหารด้วยภาพ วิเคราะห์สารอาหาร และประเมินสมดุลตับอัตโนมัติ (คีย์จะถูกบันทึกในเครื่องและซิงก์กับ Firebase)</div>
+                <div style="display:grid; gap:10px;">
+                    <div>
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:3px;">
+                            <label style="font-size:11.5px; font-weight:700; color:#334155;">Gemini API Key หลัก</label>
+                            <button type="button" onclick="toggleKeyVisibility('aiKey', this)" style="background:none; border:none; font-size:11px; font-weight:700; color:#2563eb; cursor:pointer; padding:0;"><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg> แสดงคีย์</button>
+                        </div>
+                        <input id="aiKey" placeholder="วางคีย์ AIzaSy..." type="password" style="width:100%; box-sizing:border-box; font-family:monospace; font-size:13px; padding:10px 12px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--tx);">
+                    </div>
+                    <div>
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:3px;">
+                            <label style="font-size:11.5px; font-weight:700; color:#334155;">Gemini API Key สำรอง (ถ้ามี)</label>
+                            <button type="button" onclick="toggleKeyVisibility('aiKeyBackup', this)" style="background:none; border:none; font-size:11px; font-weight:700; color:#2563eb; cursor:pointer; padding:0;"><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg> แสดงคีย์</button>
+                        </div>
+                        <input id="aiKeyBackup" placeholder="วางคีย์สำรอง (ถ้ามี)..." type="password" style="width:100%; box-sizing:border-box; font-family:monospace; font-size:13px; padding:10px 12px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--tx);">
+                    </div>
+                    <button class="btn sm" onclick="saveCfg()" style="margin-top:4px; padding:11px; font-size:13px; font-weight:800; background:#111827; color:#fff; border:none; border-radius:14px; box-shadow:0 4px 12px rgba(17,24,39,0.16); cursor:pointer;"><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg> บันทึกคีย์ลง Firebase Cloud</button>
+                    
+                    <div style="display:flex; gap:8px; margin-top:2px;">
+                        <button type="button" class="btn sm" onclick="testGeminiKey('primary')" style="flex:1; padding:9px 6px; font-size:12px; font-weight:800; background:#f1f5f9; color:#1e293b; border:1px solid #cbd5e1; border-radius:10px; cursor:pointer;"><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg> ทดสอบคีย์หลัก</button>
+                        <button type="button" class="btn sm" onclick="testGeminiKey('backup')" style="flex:1; padding:9px 6px; font-size:12px; font-weight:800; background:#f1f5f9; color:#1e293b; border:1px solid #cbd5e1; border-radius:10px; cursor:pointer;"><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg> ทดสอบคีย์สำรอง</button>
+                    </div>
+
+                    <!-- Test Result Notification Box -->
+                    <div id="aiKeyStatusBox" class="ai-key-status-box" style="display:none;"></div>
+
+                    <!-- Quota & Daily Usage Counter Widget -->
+                    <div id="aiQuotaWidget"></div>
+                </div>
+            </div>
+
+            <!-- Audio & Voice Loudness Settings -->
+            <div class="card">
+                <div class="row" style="align-items:center;">
+                    <div>
+                        <h3 style="font-size:15px;display:flex;align-items:center;gap:6px;"><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg> ระดับเสียงเตือน & เสียงโค้ชไทย</h3>
+                        <div class="sub" style="margin-top:2px;">ปรับเร่งความดังระดับสูงสุด 100% พร้อมคลื่นเสียงตัดเสียงรบกวน</div>
+                    </div>
+                    <button class="btn sm" onclick="testAudioVolume()" style="font-size:12px;padding:6px 12px;background:rgba(139,92,246,0.15);color:var(--vio);border:1px solid rgba(139,92,246,0.3);font-weight:700;"><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg> ทดสอบเสียง</button>
+                </div>
+            </div>
+
+            <!-- Local Data & Backup -->
+            <div class="card">
+                <h3>ข้อมูลในเครื่อง & สำรองข้อมูล</h3>
+                <div class="sub" style="margin-top:6px" id="localInfo"></div>
+                <div style="margin-top:10px;">
+                    <button class="btn sm" onclick="resetProgram()" style="width:100%; padding:11px; font-size:13px; font-weight:800; background:rgba(0,122,255,0.1); color:#007aff; border:1px solid rgba(0,122,255,0.28); border-radius:14px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px;">
+                        <svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                        รีเซ็ตโปรแกรมเริ่มใหม่ (เริ่มสัปดาห์ที่ 1 • คงคีย์ AI ไว้)
+                    </button>
+                </div>
+                <div class="g2" style="margin-top:10px">
+                    <button class="btn g sm" onclick="exportJSON()">ส่งออกไฟล์สำรอง</button>
+                    <button class="btn g sm"
+                        onclick="resetAllData()" style="color:#ef4444; border-color:rgba(239,68,68,0.3);">ล้างและเริ่มใหม่จากศูนย์</button>
+                </div>
+                <div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px;">
+                    <div class="row" style="align-items:center;">
+                        <div>
+                            <div style="font-size:13.5px;font-weight:700;">เวอร์ชันแอป & แคชเครื่อง</div>
+                            <div class="sub" style="font-size:11.5px;" id="appVersionTxt">เวอร์ชัน 3.7.0 (PWA ติดตั้งแล้ว)</div>
+                        </div>
+                        <button class="btn sm" onclick="forceAppUpdate()" style="font-size:12px;padding:6px 12px;background:rgba(14,165,233,0.15);color:var(--acc);border:1px solid rgba(14,165,233,0.3);"><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg> ตรวจหา & อัปเดตทันที</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= PLAYER ================= -->
+    <div id="pl">
+        <div id="plLandLeft" class="pl-land-left"></div>
+        <div id="plRightCol" class="pl-right-col">
+            <div class="plhd">
+                <span id="plPhase" class="tag">WARM-UP</span>
+                <span id="plProg">1/1</span>
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <button id="plVoiceBtn" onclick="toggleVoiceCoach()" style="background:none;border:none;font-size:16px;cursor:pointer;padding:2px 4px;" title="เปิด/ปิดเสียงโค้ช"><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></button>
+                    <button onclick="quitW()" style="background:0;border:0;color:var(--red);font-size:13px;font-weight:700;font-family:inherit">ออก <svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+                </div>
+            </div>
+            <div id="plPortBody" class="pl-body">
+                <div class="ring">
+                    <svg viewBox="0 0 240 240">
+                        <circle cx="120" cy="120" r="108" stroke="#1d2531" />
+                        <circle cx="120" cy="120" r="108" id="arc" stroke="var(--acc)" stroke-dasharray="678.6"
+                            stroke-dashoffset="0" />
+                    </svg>
+                    <div class="ring-content">
+                        <div class="mode" id="plMode">ออก</div>
+                        <div class="tim" id="plTime">00:00</div>
+                        <div class="sub" id="plSet"></div>
+                    </div>
+                </div>
+                <div class="exname" id="plEx">—</div>
+                <div id="plRestPreview" class="pl-rest-preview"></div>
+                <div id="plFig" onclick="if(ST[idx]&&ST[idx].e)showExModal(ST[idx].e)" title="แตะเพื่อดูขยายเต็มจอ" style="cursor:pointer"></div>
+                <div class="sub" id="plTarget" style="text-align:center;font-weight:700;color:var(--acc)"></div>
+                <ul class="cue" id="plCue"></ul>
+                <div style="text-align:center;margin-top:4px"><button type="button" class="yt" id="plYt" style="background:none;border:none;cursor:pointer;font-family:inherit;padding:4px 8px;"><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg>
+                        ดูตัวอย่างท่านี้</button></div>
+            </div>
+            <div class="pl-foot">
+                <div class="nx" id="plNext"></div>
+                <div class="ctrl">
+                    <button class="btn g ic" onclick="prevStep()"><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" x2="5" y1="19" y2="5"/></svg></button>
+                    <button class="btn" id="plMain" onclick="togglePlay()">หยุดชั่วคราว</button>
+                    <button class="btn g ic" onclick="nextStep(1)"><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" x2="19" y1="5" y2="19"/></svg></button>
+                </div>
+                <button class="btn b" style="margin-top:8px" id="plAdd" onclick="addTime()">+20 วินาที</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= IF (WiseMeal Fasting Model) ================= -->
+    <div class="page" id="p-if">
+        <div class="wrap">
+            <div class="wm-if-topbar">
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <h1 style="margin:0; font-size:24px; font-weight:900; color:#111827; letter-spacing:-0.6px;">การอดอาหาร (IF)</h1>
+                </div>
+                <button type="button" class="wm-if-history-btn" onclick="openIfHistoryModal()" title="ประวัติการอดอาหาร"><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg></button>
+            </div>
+            
+            <!-- WiseMeal Main Fasting Hero Card -->
+            <div class="wm-if-hero-card">
+                <h2 id="ifCardTitle" style="font-size:18px; font-weight:800; color:#0f172a; margin:0 0 12px; letter-spacing:-0.3px;">พร้อมเริ่มอดอาหารหรือยัง?</h2>
+                
+                <!-- Circular Dial with 5 Milestone Beads -->
+                <div class="wm-if-dial-container">
+                    <svg viewBox="0 0 250 250" width="250" height="250" class="wm-if-dial-svg">
+                        <!-- Background Horseshoe Track (Center 125,125 | Radius 98 | 135° to 45° = 270°) -->
+                        <path d="M 55.7 194.3 A 98 98 0 1 1 194.3 194.3" fill="none" stroke="#e2e8f0" stroke-width="16" stroke-linecap="round"/>
+                        <!-- Active Progress Arc (Length = 462) -->
+                        <path id="v3IfArcPath" d="M 55.7 194.3 A 98 98 0 1 1 194.3 194.3" fill="none" stroke="#0284c7" stroke-width="16" stroke-linecap="round" stroke-dasharray="462" stroke-dashoffset="462" stroke-opacity="0" style="transition:stroke-dashoffset 0.5s ease, stroke-opacity 0.25s ease;"/>
+                    </svg>
+
+                    <!-- 5 Milestone Beads aligned dead-center ON the 98px radius arc -->
+                    <!-- Bead 1: 135° (0h Start) -->
+                    <div id="ifBead1" class="wm-if-bead" style="left:55.7px; top:194.3px; cursor:pointer;" onclick="openIfStageDetailModal(1)" title="ระยะที่ 1: น้ำตาลและอินซูลินเริ่มลด"><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.75 7 5.3c-.29 1.45-1.14 2.84-2.29 3.76S3 11.1 3 12.25c0 2.22 1.8 4.05 4 4.05z"/><path d="M12.56 6.6A10.97 10.97 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.97"/></svg>↓</div>
+                    <!-- Bead 2: 202.5° (4h) -->
+                    <div id="ifBead2" class="wm-if-bead" style="left:34.5px; top:87.5px; cursor:pointer;" onclick="openIfStageDetailModal(2)" title="ระยะที่ 2: ตับหยุดเก็บไขมันใหม่"><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.75 7 5.3c-.29 1.45-1.14 2.84-2.29 3.76S3 11.1 3 12.25c0 2.22 1.8 4.05 4 4.05z"/><path d="M12.56 6.6A10.97 10.97 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.97"/></svg>↑</div>
+                    <!-- Bead 3: 270° (8h Top) -->
+                    <div id="ifBead3" class="wm-if-bead" style="left:125px; top:27px; cursor:pointer;" onclick="openIfStageDetailModal(3)" title="ระยะที่ 3: สลายไขมันพอกตับ & ไขมันช่องท้อง"><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg></div>
+                    <!-- Bead 4: 337.5° (12h) -->
+                    <div id="ifBead4" class="wm-if-bead" style="left:215.5px; top:87.5px; cursor:pointer;" onclick="openIfStageDetailModal(4)" title="ระยะที่ 4: เผาผลาญไขมันช่องท้อง & ไตรกลีเซอไรด์"><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg></div>
+                    <!-- Bead 5: 45° (16h Goal) -->
+                    <div id="ifBead5" class="wm-if-bead" style="left:194.3px; top:194.3px; cursor:pointer;" onclick="openIfStageDetailModal(5)" title="ระยะที่ 5: ฟื้นฟูระดับเซลล์สมบูรณ์"><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg></div>
+
+                    <!-- Dial Center Info -->
+                    <div class="wm-if-dial-center">
+                        <div id="ifTimerSub" style="font-size:12px; font-weight:700; color:#64748b; margin-bottom:2px;">เริ่มอดอาหาร</div>
+                        <div id="ifDayLabel" style="font-size:20px; font-weight:800; color:#0f172a; line-height:1.2;">วันนี้</div>
+                        <div id="ifTimerDisplay" class="tim" style="font-size:38px; font-weight:900; color:#0f172a; letter-spacing:-1.5px; line-height:1.1; margin:2px 0 6px; transition:color 0.3s ease;">18:00</div>
+                        <button type="button" class="wm-if-plan-pill" onclick="openIfPlanModal()" title="แตะเพื่อเปลี่ยนแผนการอดอาหาร">
+                            <span id="ifGoalPillText">16:8</span> ⇄
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Live Metabolic Stage Badge (visible while fasting) -->
+                <div id="ifStageStatusBadge" style="display:none; margin:-6px auto 12px; padding:5px 12px; border-radius:999px; font-size:12px; font-weight:800; width:fit-content; transition:all 0.3s ease;"></div>
+
+                <!-- Primary Action Button -->
+                <button class="wm-if-main-btn" id="ifToggleBtn" onclick="toggleIF()">
+                    <span id="ifToggleBtnIcon" style="font-size:16px;"><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg></span>
+                    <span id="ifToggleBtnText">เริ่มอดอาหาร</span>
+                </button>
+
+                <!-- Conflict Alert Banner if user already ate today while fasting -->
+                <div id="ifMealConflictBanner" style="display:none; margin: 10px 0;"></div>
+
+                <!-- 2-Column Info Grid: เริ่มอดอาหาร & สิ้นสุดการอดอาหาร -->
+                <div class="wm-if-info-grid">
+                    <div class="wm-if-info-box">
+                        <div style="font-size:11px; font-weight:700; color:#64748b;">เริ่มอดอาหาร</div>
+                        <div id="ifStartDayText" style="font-size:12.5px; font-weight:800; color:#0f172a; margin-top:2px;">วันนี้</div>
+                        <div style="display:flex; align-items:center; gap:6px; margin-top:2px;">
+                            <span id="ifStartTime" style="font-size:16px; font-weight:900; color:#0f172a;">18:00</span>
+                            <button type="button" onclick="openIfTimeModal()" style="background:none; border:none; cursor:pointer; font-size:14px; padding:2px;" title="แตะเพื่อแก้ไขเวลา"><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg></button>
+                        </div>
+                    </div>
+                    <div class="wm-if-info-box">
+                        <div style="font-size:11px; font-weight:700; color:#64748b;">สิ้นสุดการอดอาหาร</div>
+                        <div id="ifEndDayText" style="font-size:12.5px; font-weight:800; color:#0f172a; margin-top:2px;">พรุ่งนี้</div>
+                        <div id="ifEndTime" style="font-size:16px; font-weight:900; color:#0f172a; margin-top:2px;">10:00</div>
+                    </div>
+                </div>
+
+                <!-- Highlight Card: ระยะการเผาผลาญปัจจุบัน (Current Metabolic Stage Banner) -->
+                <div id="ifCurrentStageBanner" style="margin-top:14px;"></div>
+
+                <!-- Announcement Pill -->
+                <div class="wm-if-notice-pill" onclick="openIfNoticeModal()" title="ดูข้อควรระวังและประกาศสำคัญ">
+                    <div style="display:flex; align-items:center; gap:8px;">
+                        <span style="font-size:18px;"><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg></span>
+                        <span style="font-size:13.5px; font-weight:800; color:#0f172a;">ประกาศสำคัญ</span>
+                    </div>
+                    <span style="font-size:18px; font-weight:700; color:#94a3b8;">›</span>
+                </div>
+
+                <!-- Hidden Compatibility Elements for Test Suite & Internal Trackers -->
+                <div style="display:none;">
+                    <span id="ifStatusText">พร้อมเริ่มอดอาหาร</span>
+                    <span id="ifGoalText">16</span>
+                    <span id="ifEatWindowText">8 ชม.</span>
+                    <span id="ifCountdownText">--:--</span>
+                    <div class="bar"><i id="ifProgressBar" style="width:0%;"></i></div>
+                </div>
+            </div>
+            
+            <!-- 5 Metabolic Stages Breakdown Card (Integrated with Supplements & Liver Protection) -->
+            <div class="card" id="v3FastingStagesCard" style="margin-bottom:16px;"></div>
+        </div>
+    </div>
+
+    <!-- ================= MODAL: เลือกแผน (Plan Selector Bottom Sheet) ================= -->
+    <div id="ifPlanModalSheet" class="wm-if-sheet-backdrop" onclick="if(event.target===this) closeIfModal('ifPlanModalSheet')">
+        <div class="wm-if-sheet">
+            <div class="wm-if-sheet-header">
+                <button type="button" onclick="closeIfModal('ifPlanModalSheet')" style="background:none; border:none; font-size:20px; font-weight:700; cursor:pointer; color:#0f172a;">‹</button>
+                <div style="font-size:17px; font-weight:900; color:#0f172a;">เลือกแผน</div>
+                <div style="width:24px;"></div>
+            </div>
+            <div style="font-size:12px; font-weight:800; color:#64748b; text-transform:uppercase; margin-bottom:12px; letter-spacing:0.3px;">แผนการอดอาหาร</div>
+            
+            <div id="ifPlanCardsContainer"></div>
+
+            <div style="margin-top:16px;">
+                <button type="button" class="wm-ob-continue-btn" onclick="confirmIfPlanSelection()">เลือกแผน</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODAL: คุณเริ่มอดอาหารเมื่อไหร่? (Time Picker Bottom Sheet) ================= -->
+    <div id="ifTimeModalSheet" class="wm-if-sheet-backdrop" onclick="if(event.target===this) closeIfModal('ifTimeModalSheet')">
+        <div class="wm-if-sheet">
+            <div class="wm-if-sheet-header">
+                <div style="font-size:17px; font-weight:900; color:#0f172a;">คุณเริ่มอดอาหารเมื่อไหร่?</div>
+                <button type="button" onclick="closeIfModal('ifTimeModalSheet')" style="width:28px; height:28px; border-radius:50%; background:#f1f5f9; border:none; font-size:14px; font-weight:700; cursor:pointer; color:#64748b;"><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+            </div>
+
+            <!-- Real 3-Column Scrollable Time Wheel Picker (Day, Hour 00-23, Minute 00-59) -->
+            <div class="if-wheel-stage">
+                <div class="if-wheel-highlight"></div>
+                <div class="if-wheel-grid">
+                    <div id="ifDayWheel" class="if-wheel-col" onscroll="onIfWheelScroll('day', this)"></div>
+                    <div id="ifHourWheel" class="if-wheel-col" onscroll="onIfWheelScroll('hour', this)"></div>
+                    <div id="ifMinWheel" class="if-wheel-col" onscroll="onIfWheelScroll('min', this)"></div>
+                </div>
+            </div>
+
+            <div style="display:flex; justify-content:center; align-items:center; gap:8px; margin:0 0 16px;">
+                <span style="font-size:12px; font-weight:700; color:#6b7280;">หรือกรอกเวลา:</span>
+                <input type="time" id="ifTimeDirectInput" onchange="onIfDirectTimeInput(this.value)" oninput="onIfDirectTimeInput(this.value)" style="padding:7px 12px; border-radius:12px; border:1px solid #d1d5db; background:#f9fafb; font-size:15px; font-weight:800; color:#111827; font-variant-numeric:tabular-nums;">
+            </div>
+
+            <button type="button" class="wm-ob-continue-btn" onclick="saveIfRollerTime()">บันทึก</button>
+        </div>
+    </div>
+
+    <!-- ================= MODAL: ประกาศสำคัญ (Safety Advisory Bottom Sheet) ================= -->
+    <div id="ifNoticeModalSheet" class="wm-if-sheet-backdrop" onclick="if(event.target===this) closeIfModal('ifNoticeModalSheet')">
+        <div class="wm-if-sheet">
+            <div class="wm-if-sheet-header">
+                <div style="font-size:17px; font-weight:900; color:#0f172a;">ประกาศสำคัญ</div>
+                <button type="button" onclick="closeIfModal('ifNoticeModalSheet')" style="width:28px; height:28px; border-radius:50%; background:#f1f5f9; border:none; font-size:14px; font-weight:700; cursor:pointer; color:#64748b;"><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+            </div>
+
+            <div style="text-align:center; padding:10px 0 16px;">
+                <!-- 3D Clock & Fork Illustration -->
+                <div style="width:72px; height:72px; border-radius:50%; background:#eff6ff; display:flex; align-items:center; justify-content:center; margin:0 auto 12px; font-size:36px; box-shadow:0 6px 16px rgba(2,132,199,0.15);">
+                    <svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>
+                </div>
+                <h3 style="margin:0 0 14px; font-size:18px; font-weight:900; color:#0f172a;">การอดอาหารไม่เหมาะกับทุกคน</h3>
+
+                <!-- Cream Advisory Box with 7 Contraindications -->
+                <div style="background:#fffbeb; border:1px solid #fef08a; border-radius:18px; padding:16px 18px; text-align:left; font-size:13px; line-height:1.6; color:#78350f;">
+                    <div style="font-weight:900; font-size:14px; margin-bottom:8px; display:flex; align-items:center; gap:6px;">
+                        <span><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg></span> หลีกเลี่ยงหากคุณ:
+                    </div>
+                    <ul style="margin:0; padding-left:18px; display:flex; flex-direction:column; gap:4px;">
+                        <li>กำลังตั้งครรภ์หรือให้นมบุตร</li>
+                        <li>มีหรือเคยมีภาวะผิดปกติในการกิน</li>
+                        <li>มีเบาหวานหรือกังวลเรื่องน้ำตาลในเลือด</li>
+                        <li>ใช้ยาที่ต้องรับประทานพร้อมอาหาร</li>
+                        <li>มีโรคประจำตัวและยังไม่ได้ปรึกษาผู้เชี่ยวชาญ</li>
+                        <li>มี BMI ต่ำกว่า 18.5</li>
+                        <li>อายุต่ำกว่า 18 ปี</li>
+                    </ul>
+                </div>
+            </div>
+
+            <button type="button" class="wm-ob-continue-btn" onclick="closeIfModal('ifNoticeModalSheet')">รับทราบ / เข้าใจแล้ว</button>
+        </div>
+    </div>
+
+    <!-- ================= SUPPLEMENTS (MASTER TIME TABLE) ================= -->
+    <div class="page" id="p-supp">
+        <div class="wrap">
+            <div id="suppPageContainer"></div>
+        </div>
+    </div>
+
+    <nav aria-label="เมนูหลัก">
+        <button class="on" data-p="home">
+            <svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+            หน้าหลัก
+        </button>
+        <button data-p="prog">
+            <svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5h11"/><path d="M6.5 17.5h11"/><path d="M3 10v4"/><path d="M21 10v4"/><path d="M7 5v14"/><path d="M17 5v14"/></svg>
+            ฝึกซ้อม
+        </button>
+        <button data-p="supp">
+            <svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"></path><path d="m8.5 8.5 7 7"></path></svg>
+            วิตามิน
+        </button>
+        <button data-p="if">
+            <svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+            IF 16:8
+        </button>
+        <button data-p="stat">
+            <svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+            สถิติ
+        </button>
+    </nav>
+
+    <!-- ================= EXERCISE MODAL ================= -->
+    <div class="modal-overlay" id="exModal" onclick="if(event.target===this)closeExModal()">
+        <div class="modal-box">
+            <button class="modal-close" onclick="closeExModal()"><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+            <div class="modal-fig" id="exModalFig"></div>
+            <div class="modal-name" id="exModalName"></div>
+            <div class="modal-eq" id="exModalEq"></div>
+            <ul class="modal-cue" id="exModalCue"></ul>
+            <a class="modal-yt" id="exModalYt" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg> ดูวิดีโอตัวอย่างบน YouTube</a>
+        </div>
+    </div>
+
+    
+
+    <!-- ================= FULL-SCREEN AI FOOD CAMERA SCANNER (v3.4.1) ================= -->
+    <div id="fcCameraScannerModal" class="fc-cam-modal" style="display:none;">
+        <div class="fc-cam-container">
+            <!-- Top Controls -->
+            <div class="fc-cam-header">
+                <button type="button" class="fc-cam-btn-icon" onclick="closeAiCameraScanner()" title="ปิดกล้อง">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+                </button>
+                <div class="fc-cam-title">สแกนอาหาร (AI Food Vision)</div>
+                <button type="button" class="fc-cam-btn-icon" id="btnToggleCamFacing" onclick="toggleCameraFacing()" title="สลับกล้องหน้า/หลัง">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0-4.418-3.582-8-8-8s-8 3.582-8 8c0 1.5.4 2.9 1.1 4.1L3 17l4.5-1.5c1.3.8 2.8 1.3 4.5 1.3 4.418 0 8-3.582 8-8z"/><path d="M16 14l4 4-4 4"/></svg>
+                </button>
+            </div>
+
+            <!-- Live Viewfinder Frame -->
+            <div class="fc-cam-viewport">
+                <video id="fcCameraVideo" autoplay playsinline muted></video>
+                <div class="fc-cam-frame">
+                    <div class="fc-cam-corner top-left"></div>
+                    <div class="fc-cam-corner top-right"></div>
+                    <div class="fc-cam-corner bottom-left"></div>
+                    <div class="fc-cam-corner bottom-right"></div>
+                </div>
+                <div id="fcCamPlaceholder" class="fc-cam-placeholder" style="display:none;">
+                    <div style="font-size:36px; margin-bottom:8px;"><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg></div>
+                    <div style="font-size:14px; font-weight:700; color:#fff;">ไม่สามารถเปิดกล้องได้</div>
+                    <div style="font-size:11.5px; color:#94a3b8; margin:6px 0 14px; max-width:260px;">อาจเกิดจากยังไม่ได้อนุญาตสิทธิ์ หรือเปิดจากเบราว์เซอร์ที่ไม่มีกล้อง</div>
+                    <button type="button" class="btn sm" onclick="triggerCameraGallery()" style="background:#2563eb; color:#fff; padding:8px 16px; border-radius:99px; font-weight:700; cursor:pointer;"><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>️ เลือกรูปจากอัลบั้มแทน</button>
+                </div>
+                <div class="fc-cam-tip-banner">
+                    <span><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg> ถ่ายได้หลายภาพ (จานหลัก, เครื่องเคียง, ฉลาก)</span>
+                </div>
+            </div>
+
+            <!-- Multi-Image Thumbnails Tray -->
+            <div id="fcCamThumbnailsTray" class="fc-cam-tray"></div>
+
+            <!-- Food Description & Portion Note Input Bar -->
+            <div class="fc-cam-note-wrap">
+                <div class="fc-cam-note-bar">
+                    <span style="font-size:14px;"><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg></span>
+                    <input id="cameraFoodNote" type="text" placeholder="ระบุรายละเอียด เช่น ไม่เอาหนัง ข้าวครึ่งจาน น้ำจิ้ม 2 ช้อน..." autocomplete="off">
+                </div>
+            </div>
+
+            <!-- Bottom Camera Controls -->
+            <div class="fc-cam-bottom-bar">
+                <!-- Gallery Picker Button -->
+                <button type="button" class="fc-cam-sub-btn" onclick="triggerCameraGallery()" title="เลือกรูปจากอัลบั้ม">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                    <span>อัลบั้ม</span>
+                </button>
+                <input type="file" id="cameraGalleryInput" accept="image/*" multiple style="display:none;" onchange="handleCameraGallerySelection(event)">
+
+                <!-- Big Shutter Button -->
+                <button type="button" id="fcCamShutterBtn" class="fc-cam-shutter" onclick="captureCameraPhoto()" title="กดถ่ายภาพ">
+                    <div class="fc-cam-shutter-inner"></div>
+                </button>
+
+                <!-- Analyze Action Button -->
+                <button type="button" id="fcCamAnalyzeBtn" class="fc-cam-analyze-btn" onclick="submitMultiImageFoodScan()" title="ส่งวิเคราะห์">
+                    <div style="font-size:13.5px; font-weight:900;"><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg> วิเคราะห์</div>
+                    <div id="fcCamAnalyzeCount" style="font-size:10px; opacity:0.85; font-weight:700;">(0 รูป)</div>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Modal -->
+    <div id="fcModal" class="fc-modal" onclick="if(event.target===this)fcClose(null)">
+        <div class="fc-modal-box">
+            <h3 id="fcTitle"></h3>
+            <div class="fc-modal-body" id="fcModalBody">
+                <div id="fcDesc"></div>
+                <div id="fcInputContainer" style="display:none;">
+                    <input type="text" id="fcInput" autocomplete="off" />
+                </div>
+            </div>
+            <div class="fc-modal-actions">
+                <button class="btn g" id="fcCancel">ยกเลิก</button>
+                <button class="btn" id="fcOk">ตกลง</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= ONBOARDING & GOAL CALIBRATION FULL-SCREEN PAGE (v3.4) ================= -->
+    <div id="p-onboard" class="onboard-page">
+        <div class="onboard-wrap" id="obWizardBody"></div>
+    </div>
+
+    
+    <!-- ================= MODAL: POST-WORKOUT CELEBRATION, SUMMARY & SHARE CARD (v3.7.0) ================= -->
+    <div id="fcWorkoutSummaryModal" class="fc-summary-modal-backdrop" style="display:none;" onclick="if(event.target===this)closeWorkoutSummaryModal()">
+        <div class="fc-summary-sheet">
+            <div class="fc-summary-sheet-bar"></div>
+            
+            <!-- Celebration Header -->
+            <div class="fc-summary-celebrate-header">
+                <div id="fcDoneLottie" style="margin:0 auto 4px;"></div>
+                <div class="fc-summary-badge"><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg> WORKOUT COMPLETED!</div>
+                <h2 class="fc-summary-title" id="wsWorkoutTitle">Workout A — อก & หน้าแขน</h2>
+                <div class="fc-summary-sub" id="wsDateSub">วันเสาร์ที่ 14 พ.ย. • สำเร็จครบทุกเซ็ต</div>
+            </div>
+
+            <!-- Bento Grid Stats -->
+            <div class="fc-summary-bento">
+                <div class="fc-summary-bento-card">
+                    <div class="fc-summary-bento-label"><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/></svg> ระยะเวลาฝึก</div>
+                    <div><span class="fc-summary-bento-val" id="wsDurVal">48</span><span class="fc-summary-bento-unit">นาที</span></div>
+                </div>
+                <div class="fc-summary-bento-card">
+                    <div class="fc-summary-bento-label"><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg> เผาผลาญ</div>
+                    <div><span class="fc-summary-bento-val" id="wsKcalVal" style="color:#f59e0b;">385</span><span class="fc-summary-bento-unit">kcal</span></div>
+                </div>
+                <div class="fc-summary-bento-card">
+                    <div class="fc-summary-bento-label"><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6.5 6.5 11 11"/><path d="m21 21-1-1"/><path d="m3 3 1 1"/><path d="m18 22 4-4"/><path d="m2 6 4-4"/><path d="m3 10 7-7"/><path d="m14 21 7-7"/></svg> น้ำหนักสะสม (Volume)</div>
+                    <div><span class="fc-summary-bento-val" id="wsVolVal" style="color:#38bdf8;">4,820</span><span class="fc-summary-bento-unit">กก.</span></div>
+                </div>
+                <div class="fc-summary-bento-card">
+                    <div class="fc-summary-bento-label"><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg> เซ็ตที่ผ่าน</div>
+                    <div><span class="fc-summary-bento-val" id="wsSetsVal" style="color:#10b981;">16 / 16</span><span class="fc-summary-bento-unit">เซ็ต</span></div>
+                </div>
+            </div>
+
+            <!-- Muscle Heatmap Visual -->
+            <div class="fc-summary-heat-card">
+                <div class="fc-summary-heat-title">
+                    <span><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg> แผนผังกล้ามเนื้อที่ถูกกระตุ้น (Muscle Activation)</span>
+                    <span style="font-size:11px; color:#34d399; font-weight:700;">GymWork Heatmap</span>
+                </div>
+                <div style="display:flex; justify-content:center; align-items:center; gap:16px;">
+                    <div id="wsFrontHeatmap" style="width:110px; height:165px;"></div>
+                    <div id="wsBackHeatmap" style="width:110px; height:165px;"></div>
+                </div>
+                <div class="fc-summary-pills-wrap" id="wsMuscleTags"></div>
+            </div>
+
+            <!-- 1-Tap Quick RPE & Back Pain Check -->
+            <div class="fc-summary-rpe-card">
+                <div style="font-size:13px; font-weight:800; color:#f1f5f9; margin-bottom:8px;">
+                    <svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6.5 6.5 11 11"/><path d="m21 21-1-1"/><path d="m3 3 1 1"/><path d="m18 22 4-4"/><path d="m2 6 4-4"/><path d="m3 10 7-7"/><path d="m14 21 7-7"/></svg> ความเหนื่อยล้าหลังฝึก (RPE Rating)
+                </div>
+                <div class="fc-rpe-btn-group" id="wsRpeBtnGroup">
+                    <button type="button" class="fc-rpe-btn" onclick="setSummaryRpe(5)">5 สบาย</button>
+                    <button type="button" class="fc-rpe-btn" onclick="setSummaryRpe(6)">6 เบา</button>
+                    <button type="button" class="fc-rpe-btn active" onclick="setSummaryRpe(7)">7 ปานกลาง</button>
+                    <button type="button" class="fc-rpe-btn" onclick="setSummaryRpe(8)">8 หนัก</button>
+                    <button type="button" class="fc-rpe-btn" onclick="setSummaryRpe(9)">9 หนักมาก</button>
+                    <button type="button" class="fc-rpe-btn" onclick="setSummaryRpe(10)">10 หมดแรง</button>
+                </div>
+
+                <div style="font-size:13px; font-weight:800; color:#f1f5f9; margin-top:14px; margin-bottom:8px;">
+                    <svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg> อาการปวดหลัง (McGill Shield Check)
+                </div>
+                <div class="fc-rpe-btn-group" id="wsPainBtnGroup">
+                    <button type="button" class="fc-rpe-btn active" onclick="setSummaryPain(0)">0 ไม่ปวด</button>
+                    <button type="button" class="fc-rpe-btn" onclick="setSummaryPain(1)">1-2 เล็กน้อย</button>
+                    <button type="button" class="fc-rpe-btn" onclick="setSummaryPain(3)">3-4 ตึง</button>
+                    <button type="button" class="fc-rpe-btn" onclick="setSummaryPain(5)">5+ ปวดมาก</button>
+                </div>
+            </div>
+
+            <!-- Personalized AI Recovery Tip -->
+            <div class="fc-summary-recovery-tip">
+                <div style="font-size:12.5px; font-weight:800; color:#60a5fa; display:flex; align-items:center; gap:6px; margin-bottom:4px;">
+                    <span><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg> คำแนะนำฟื้นฟูร่างกายเฉพาะคุณ (AI Recovery Tip)</span>
+                </div>
+                <div id="wsRecoveryTipText" style="font-size:12px; color:#e2e8f0; line-height:1.5;">
+                    <svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg> ดื่มเวย์โปรตีน 35-40g ภายใน 60-90 นาที และดื่มน้ำเพิ่มอีก 500ml เพื่อชดเชยเหงื่อที่เสียไป
+                </div>
+            </div>
+
+            <!-- Share Card Canvas Generator -->
+            <div class="fc-share-canvas-container">
+                <div style="font-size:13.5px; font-weight:800; color:#ffffff; margin-bottom:6px;"><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg> การ์ดสรุปผลสไตล์นักกีฬา</div>
+                <div style="font-size:12px; color:#94a3b8; margin-bottom:10px;">สร้างรูปภาพบันทึกลงอัลบั้มหรือแชร์ตรงลง IG Story / LINE</div>
+                
+                <div class="fc-share-ratio-toggle">
+                    <button type="button" class="fc-share-ratio-btn active" id="btnShareRatioStory" onclick="setShareCardRatio('story')">9:16 Story</button>
+                    <button type="button" class="fc-share-ratio-btn" id="btnShareRatioSquare" onclick="setShareCardRatio('square')">1:1 Square</button>
+                </div>
+
+                <div style="margin:8px auto; max-width:280px; overflow:hidden;">
+                    <canvas id="fcShareCanvas" width="540" height="960" style="width:100%; border-radius:14px; box-shadow:0 8px 24px rgba(0,0,0,0.6); display:block; margin:0 auto;"></canvas>
+                </div>
+
+                <div style="display:flex; gap:8px; margin-top:14px;">
+                    <button type="button" class="btn" onclick="downloadShareCardPng()" style="flex:1; background:#1e293b; color:#fff; border:1px solid rgba(255,255,255,0.15); border-radius:99px; font-weight:800; font-size:13px; padding:10px;">
+                        <svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg> บันทึกรูปภาพ (PNG)
+                    </button>
+                    <button type="button" class="btn" onclick="shareCardViaWebShare()" style="flex:1; background:linear-gradient(135deg, #10b981 0%, #059669 100%); color:#fff; border:none; border-radius:99px; font-weight:800; font-size:13px; padding:10px;">
+                        <svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg> แชร์ลงโซเชียล
+                    </button>
+                </div>
+            </div>
+
+            <button type="button" class="wm-primary-green-btn" onclick="closeWorkoutSummaryModal()" style="margin-top:8px;">
+                <svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> เสร็จสิ้นและกลับหน้าหลัก
+            </button>
+        </div>
+    </div>
+
+    <!-- App Auto-Update Toast -->
+    <div id="appUpdateToast" class="update-toast"></div>
+
+    
+    <!-- ================= BOTTOM SHEET 1: TAPE MEASURE RULER MODAL (v3.5) ================= -->
+    <div id="wmMeasureTapeSheet" class="wm-if-sheet-backdrop" style="display:none;" onclick="if(event.target===this)closeMeasureTapeModal()">
+        <div class="wm-if-sheet" style="max-height:85vh; overflow-y:auto;">
+            <div class="wm-if-sheet-bar"></div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+                <h3 style="margin:0; font-size:18px; font-weight:800; color:var(--tx);">ข้อมูลร่างกาย</h3>
+                <button type="button" class="wm-if-sheet-close" onclick="closeMeasureTapeModal()" title="ปิด"><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+            </div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                <span id="tapeMetricTitle" style="font-size:16px; font-weight:800; color:var(--tx);">รอบอก</span>
+                <div class="wm-unit-toggle" style="display:flex; background:var(--card2); border-radius:999px; padding:2px;">
+                    <button type="button" id="tapeUnitCm" class="btn sm" onclick="switchTapeUnit('cm')" style="border-radius:999px; font-size:11.5px; padding:3px 10px; background:#10b981; color:#fff; font-weight:700; border:none;">ซม. (cm)</button>
+                    <button type="button" id="tapeUnitIn" class="btn sm" onclick="switchTapeUnit('in')" style="border-radius:999px; font-size:11.5px; padding:3px 10px; background:transparent; color:var(--dim); font-weight:700; border:none;">นิ้ว (in)</button>
+                </div>
+            </div>
+
+            <!-- Big Green Numeric Display -->
+            <div style="text-align:center; margin:16px 0 8px;">
+                <div style="display:inline-flex; align-items:baseline; gap:6px;">
+                    <span id="tapeValueDisplay" style="font-size:52px; font-weight:900; color:#00c070; line-height:1; letter-spacing:-1px;">100</span>
+                    <span id="tapeUnitDisplay" style="font-size:20px; font-weight:800; color:#00c070;">ซม.</span>
+                </div>
+                <div id="tapeSubDisplay" style="font-size:12.5px; color:var(--dim); font-weight:700; margin-top:4px;">≈ 39.4 นิ้ว</div>
+                <div class="wm-tape-pointer"><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div>
+            </div>
+
+            <!-- Interactive Horizontal Ruler Tape Measure -->
+            <div class="wm-ruler-track" id="wmRulerTrack">
+                <div class="wm-ruler-center-marker"></div>
+                <div id="wmRulerTicks" style="display:flex; align-items:flex-end; height:100%; transition:transform 0.1s ease;"></div>
+            </div>
+
+            <!-- Stepper Adjustment Buttons -->
+            <div style="display:flex; justify-content:center; gap:8px; margin-bottom:18px;">
+                <button type="button" class="btn sm g" onclick="adjustTapeValue(-5)" style="font-size:12px; font-weight:700; border-radius:8px;">-5</button>
+                <button type="button" class="btn sm g" onclick="adjustTapeValue(-1)" style="font-size:12px; font-weight:700; border-radius:8px;">-1</button>
+                <button type="button" class="btn sm g" onclick="adjustTapeValue(-0.5)" style="font-size:12px; font-weight:700; border-radius:8px;">-0.5</button>
+                <button type="button" class="btn sm g" onclick="adjustTapeValue(0.5)" style="font-size:12px; font-weight:700; border-radius:8px;">+0.5</button>
+                <button type="button" class="btn sm g" onclick="adjustTapeValue(1)" style="font-size:12px; font-weight:700; border-radius:8px;">+1</button>
+                <button type="button" class="btn sm g" onclick="adjustTapeValue(5)" style="font-size:12px; font-weight:700; border-radius:8px;">+5</button>
+            </div>
+
+            <button type="button" class="wm-primary-green-btn" onclick="saveBodyCircumference()">
+                บันทึก
+            </button>
+        </div>
+    </div>
+
+    <!-- ================= BOTTOM SHEET 2: BODY SETTINGS MODAL (v3.5) ================= -->
+    <div id="wmBodySettingsSheet" class="wm-if-sheet-backdrop" style="display:none;" onclick="if(event.target===this)closeBodySettingsModal()">
+        <div class="wm-if-sheet" style="max-height:85vh; overflow-y:auto;">
+            <div class="wm-if-sheet-bar"></div>
+            <div style="display:flex; align-items:center; gap:10px; margin-bottom:18px;">
+                <button type="button" class="wm-if-sheet-close" onclick="closeBodySettingsModal()" style="font-size:16px;">←</button>
+                <h3 style="margin:0; font-size:18px; font-weight:800; color:var(--tx);">การตั้งค่าน้ำหนัก & สัดส่วน</h3>
+            </div>
+
+            <!-- Push Notification Soft-Prompt & Status Card -->
+            <div id="wmPushPermissionCard" style="background:linear-gradient(135deg, rgba(16,185,129,0.1) 0%, rgba(5,150,105,0.06) 100%); border:1.5px solid rgba(16,185,129,0.25); border-radius:14px; padding:12px 14px; margin-bottom:14px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                    <div style="font-size:13.5px; font-weight:800; color:var(--tx); display:flex; align-items:center; gap:6px;">
+                        <span><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg> สถานะการแจ้งเตือนบนมือถือ</span>
+                    </div>
+                    <span id="pushStatusBadge" style="font-size:11px; font-weight:800; padding:2px 8px; border-radius:99px; background:#e2e8f0; color:#475569;">รอตรวจสอบ...</span>
+                </div>
+                <div style="font-size:12px; color:var(--dim); line-height:1.4; margin-bottom:10px;">
+                    เปิดรับการแจ้งเตือนเตือนชั่งน้ำหนักยามเช้า (07:00) และเตือนวัดสัดส่วน (วันอาทิตย์) ตรงสู่หน้าจอมือถือของคุณ
+                </div>
+                <div style="display:flex; gap:8px;">
+                    <button type="button" id="btnRequestPushPerm" class="btn sm" onclick="requestPushNotificationPermission()" style="flex:1; font-size:12px; font-weight:700; padding:8px 10px; border-radius:8px; background:#10b981; color:#fff; border:none; display:flex; align-items:center; justify-content:center; gap:4px;">
+                        <span><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg> เปิดรับการแจ้งเตือน</span>
+                    </button>
+                    <button type="button" class="btn sm g" onclick="sendTestNotificationNow()" style="font-size:12px; font-weight:700; padding:8px 10px; border-radius:8px;" title="ทดสอบยิงแจ้งเตือนทันที">
+                        <span><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg> ทดสอบส่งทันที</span>
+                    </button>
+                </div>
+            </div>
+
+            <div style="display:grid; gap:14px; margin-bottom:20px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; padding:12px 14px; background:var(--card2); border-radius:12px; border:1px solid var(--line);">
+                    <div>
+                        <div style="font-size:14px; font-weight:700; color:var(--tx);">เตือนความจำการบันทึกน้ำหนัก</div>
+                        <div style="font-size:11.5px; color:var(--dim); margin-top:2px;">เตือนทุกเช้า 07:00 หลังตื่นนอน</div>
+                    </div>
+                    <label class="switch" style="position:relative; display:inline-block; width:44px; height:24px;">
+                        <input type="checkbox" id="cfgWeightReminder" onchange="toggleBodySetting('weightReminder', this.checked)">
+                        <span class="fc-switch-slider" id="sliderWeightReminder"></span>
+                    </label>
+                </div>
+
+                <div style="display:flex; justify-content:space-between; align-items:center; padding:12px 14px; background:var(--card2); border-radius:12px; border:1px solid var(--line);">
+                    <div>
+                        <div style="font-size:14px; font-weight:700; color:var(--tx);">เตือนความจำวัดสัดส่วน</div>
+                        <div style="font-size:11.5px; color:var(--dim); margin-top:2px;">เตือนสัปดาห์ละ 1 ครั้ง ทุกเช้าวันอาทิตย์</div>
+                    </div>
+                    <label class="switch" style="position:relative; display:inline-block; width:44px; height:24px;">
+                        <input type="checkbox" id="cfgMeasureReminder" onchange="toggleBodySetting('measureReminder', this.checked)">
+                        <span class="fc-switch-slider" id="sliderMeasureReminder"></span>
+                    </label>
+                </div>
+
+                <div style="display:flex; justify-content:space-between; align-items:center; padding:12px 14px; background:var(--card2); border-radius:12px; border:1px solid var(--line);">
+                    <div style="font-size:14px; font-weight:700; color:var(--tx);">หน่วยน้ำหนัก</div>
+                    <div style="display:flex; gap:4px; background:var(--card); padding:2px; border-radius:8px; border:1px solid var(--line);">
+                        <button type="button" id="cfgUnitKg" class="btn sm" onclick="setBodyUnit('weight', 'kg')" style="font-size:12px; padding:4px 10px; border-radius:6px; font-weight:700; background:#10b981; color:#fff; border:none;">kg</button>
+                        <button type="button" id="cfgUnitLbs" class="btn sm" onclick="setBodyUnit('weight', 'lbs')" style="font-size:12px; padding:4px 10px; border-radius:6px; font-weight:700; background:transparent; color:var(--dim); border:none;">lbs</button>
+                    </div>
+                </div>
+
+                <div style="display:flex; justify-content:space-between; align-items:center; padding:12px 14px; background:var(--card2); border-radius:12px; border:1px solid var(--line);">
+                    <div style="font-size:14px; font-weight:700; color:var(--tx);">หน่วยวัด</div>
+                    <div style="display:flex; gap:4px; background:var(--card); padding:2px; border-radius:8px; border:1px solid var(--line);">
+                        <button type="button" id="cfgUnitCm" class="btn sm" onclick="setBodyUnit('length', 'cm')" style="font-size:12px; padding:4px 10px; border-radius:6px; font-weight:700; background:#10b981; color:#fff; border:none;">cm</button>
+                        <button type="button" id="cfgUnitFt" class="btn sm" onclick="setBodyUnit('length', 'ft')" style="font-size:12px; padding:4px 10px; border-radius:6px; font-weight:700; background:transparent; color:var(--dim); border:none;">ft</button>
+                    </div>
+                </div>
+            </div>
+
+            <button type="button" class="wm-primary-green-btn" onclick="closeBodySettingsModal()">
+                ตกลง
+            </button>
+        </div>
+    </div>
+
+    <!-- ================= BOTTOM SHEET 3: WEIGHT INSIGHT EDUCATION MODAL ================= -->
+    <div id="wmWeightInsightModal" class="wm-if-sheet-backdrop" style="display:none;" onclick="if(event.target===this)closeWeightInsightModal()">
+        <div class="wm-if-sheet" style="max-height:85vh; overflow-y:auto;">
+            <div class="wm-if-sheet-bar"></div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+                <h3 style="margin:0; font-size:18px; font-weight:800; color:var(--tx);">ความจริงเกี่ยวกับการชั่งน้ำหนัก</h3>
+                <button type="button" class="wm-if-sheet-close" onclick="closeWeightInsightModal()" title="ปิด"><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+            </div>
+
+            <div style="background:var(--card2); border-radius:14px; padding:16px; margin-bottom:16px; border:1px solid var(--line);">
+                <div style="display:grid; gap:12px;">
+                    <div style="display:flex; gap:10px; align-items:flex-start;">
+                        <span style="font-size:20px;"><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span>
+                        <div>
+                            <div style="font-weight:800; font-size:13.5px; color:var(--tx);">1. ชั่งเวลาเดิมทุกเช้า</div>
+                            <div style="font-size:12px; color:var(--dim); margin-top:2px;">ชั่งทันทีหลังตื่นนอนและปัสสาวะแล้ว ก่อนดื่มน้ำหรือทานอาหาร เพื่อตัดความผันผวนจากน้ำและอาหารตกค้าง</div>
+                        </div>
+                    </div>
+                    <div style="display:flex; gap:10px; align-items:flex-start;">
+                        <span style="font-size:20px;"><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></span>
+                        <div>
+                            <div style="font-weight:800; font-size:13.5px; color:var(--tx);">2. ดูแนวโน้ม 7 วัน แทนการดูวันเดียว</div>
+                            <div style="font-size:12px; color:var(--dim); margin-top:2px;">น้ำหนักตัวขึ้นลงได้ 1-2 กก. ต่อวันจากโซเดียมและไกลโคเจน ให้ดูค่าเฉลี่ยรายสัปดาห์เพื่อประเมินผลจริง</div>
+                        </div>
+                    </div>
+                    <div style="display:flex; gap:10px; align-items:flex-start;">
+                        <span style="font-size:20px;"><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/><path d="m14.5 12.5 2-2"/><path d="m11.5 9.5 2-2"/><path d="m8.5 6.5 2-2"/><path d="m17.5 15.5 2-2"/></svg></span>
+                        <div>
+                            <div style="font-weight:800; font-size:13.5px; color:var(--tx);">3. เสริมด้วยการวัดสัดส่วนสัปดาห์ละ 1 ครั้ง</div>
+                            <div style="font-size:12px; color:var(--dim); margin-top:2px;">แม้บางช่วงน้ำหนักไม่ลดเพราะกล้ามเนื้อเพิ่มขึ้น แต่รอบเอวและรอบสะโพกจะลดลงอย่างเห็นได้ชัด</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <button type="button" class="wm-primary-green-btn" onclick="closeWeightInsightModal()">
+                เข้าใจแล้ว
+            </button>
+        </div>
+    </div>
+
+    <!-- ================= BOTTOM SHEET: DAY HISTORY & TREND MODAL ================= -->
+    <div id="fcDayHistoryModal" class="wm-if-sheet-backdrop" style="display:none;" onclick="if(event.target===this)closeDayHistoryModal()">
+        <div class="wm-if-sheet" style="max-height:85vh; overflow-y:auto;">
+            <div class="wm-if-sheet-bar"></div>
+            <div id="fcDayHistoryBody"></div>
+            <button type="button" class="wm-primary-green-btn" onclick="closeDayHistoryModal()">ปิดหน้าต่าง</button>
+        </div>
+    </div>
+
+    <!-- ================= BOTTOM SHEET: SYSTEM ALERTS MODAL ================= -->
+    <div id="fcSystemAlertsModal" class="wm-if-sheet-backdrop" style="display:none;" onclick="if(event.target===this)closeSystemAlertsModal()">
+        <div class="wm-if-sheet" style="max-height:85vh; overflow-y:auto;">
+            <div class="wm-if-sheet-bar"></div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <span style="display:inline-flex; align-items:center; justify-content:center; width:32px; height:32px; border-radius:10px; background:#fef2f2; color:#ef4444;">
+                        <svg class="fc-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+                    </span>
+                    <div>
+                        <h3 style="margin:0; font-size:17px; font-weight:900; color:var(--tx);">ศูนย์แจ้งเตือนระบบ</h3>
+                        <div style="font-size:11.5px; color:var(--dim);">สรุปสถานะสำคัญจากทุกระบบในแอป</div>
+                    </div>
+                </div>
+                <button type="button" class="wm-if-sheet-close" onclick="closeSystemAlertsModal()" title="ปิด"><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+            </div>
+            <div id="fcSystemAlertsList" style="display:flex; flex-direction:column; gap:10px; margin-bottom:14px;"></div>
+            <button type="button" class="wm-primary-green-btn" onclick="closeSystemAlertsModal()">ปิดหน้าต่าง</button>
+        </div>
+    </div>
+
+    <!-- ================= BOTTOM SHEET: ANTI-PLATEAU & DYNAMIC TDEE MODAL (skill.md) ================= -->
+    <div id="antiPlateauModal" class="wm-if-sheet-backdrop" style="display:none;" onclick="if(event.target===this)closeAntiPlateauModal()">
+        <div class="wm-if-sheet" style="max-height:88vh; overflow-y:auto;">
+            <div class="wm-if-sheet-bar"></div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+                <div>
+                    <h3 style="margin:0; font-size:17.5px; font-weight:900; color:var(--tx); display:flex; align-items:center; gap:6px;">
+                        <span><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg></span> Anti-Plateau & Dynamic TDEE
+                    </h3>
+                    <div style="font-size:11px; color:var(--dim); margin-top:2px;">พลังงานผันแปรตามกิจกรรม 4 รูปแบบ & ป้องกันน้ำหนักค้าง</div>
+                </div>
+                <button type="button" class="wm-if-sheet-close" onclick="closeAntiPlateauModal()" title="ปิด"><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+            </div>
+
+            <div id="antiPlateauContentBox"></div>
+
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px;">
+                <button type="button" class="btn sm" onclick="calcBMR(); closeAntiPlateauModal();" style="border-radius:99px; padding:10px; font-weight:800; border:1px solid #cbd5e1; background:#f8fafc; color:#334155; cursor:pointer;">
+                    <svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" x2="4" y1="21" y2="14"/><line x1="4" x2="4" y1="10" y2="3"/><line x1="12" x2="12" y1="21" y2="12"/><line x1="12" x2="12" y1="8" y2="3"/><line x1="20" x2="20" y1="21" y2="16"/><line x1="20" x2="20" y1="12" y2="3"/><line x1="2" x2="6" y1="14" y2="14"/><line x1="10" x2="14" y1="8" y2="8"/><line x1="18" x2="22" y1="16" y2="16"/></svg> ปรับสัดส่วน BMR
+                </button>
+                <button type="button" class="wm-primary-green-btn" onclick="closeAntiPlateauModal()" style="margin:0; padding:10px;">
+                    <svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> รับทราบ / เข้าใจแล้ว
+                </button>
+            </div>
+        </div>
+    </div>
+
+    
+    <!-- ================= FULL-SCREEN AI SCANNING & LASER ANIMATION OVERLAY (v3.7.0) ================= -->
+    <div id="fcAiScanLoadingOverlay" class="fc-ai-scan-overlay" style="display:none;">
+        <div class="fc-ai-scan-card" style="position:relative;">
+            <button type="button" onclick="hideAiScanAnimation();" style="position:absolute; top:12px; right:12px; background:rgba(255,255,255,0.12); border:1px solid rgba(255,255,255,0.25); color:#fff; width:28px; height:28px; border-radius:50%; font-size:13px; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center; z-index:10;" title="ยกเลิกการสแกน"><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+            <div style="font-size:12px; font-weight:800; color:#34d399; letter-spacing:1px; margin-bottom:8px;">
+                <svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg> GEMINI AI VISION SCANNER
+            </div>
+            
+            <!-- Scanning Thumbnail with Holographic Laser Line -->
+            <div class="fc-ai-scan-thumb-wrap">
+                <img id="fcAiScanThumbImg" class="fc-ai-scan-thumb-img" src="icon.svg" alt="Food Scan">
+                <div class="fc-ai-laser-line"></div>
+            </div>
+
+            <!-- Percentage Display -->
+            <div style="display:flex; justify-content:center; align-items:baseline; gap:4px;">
+                <span id="fcAiScanPct" style="font-size:44px; font-weight:900; color:#00c070; font-family:monospace; line-height:1;">0</span>
+                <span style="font-size:20px; font-weight:800; color:#00c070;">%</span>
+            </div>
+
+            <!-- Progress Track -->
+            <div class="fc-ai-progress-track">
+                <div id="fcAiScanProgressBar" class="fc-ai-progress-fill" style="width:0%;"></div>
+            </div>
+
+            <!-- Dynamic Status Step Text -->
+            <div id="fcAiScanStatusText" style="font-size:13.5px; font-weight:700; color:#f1f5f9; min-height:22px; margin-top:8px;">
+                <svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg> กำลังจัดเตรียมภาพถ่ายและรายละเอียด...
+            </div>
+            <div style="font-size:11.5px; color:#94a3b8; margin-top:6px;">
+                คำนวณสารอาหารลึกถึงกรัม + ประเมินสมดุลตับอัตโนมัติ
+            </div>
+        </div>
+    </div>
+
+    <!-- Celebration Full-Screen Confetti Canvas -->
+    <canvas id="fcConfettiCanvas" style="position:fixed; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:99999; display:none;"></canvas>
+
+    <!-- FitCoach v3.4 Modular JavaScript Architecture -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bodymovin/5.12.2/lottie_light.min.js"></script>
+    <script src="src/core/icons.js?v=3.7.0"></script>
+    <script src="src/core/modals.js?v=3.7.0"></script>
+    <script src="src/data/exercises-db.js?v=3.7.0"></script>
+    <script src="src/core/store.js?v=3.7.0"></script>
+    <script src="src/data/thai-foods-db.js?v=3.7.0"></script>
+    <script src="src/data/supplements-db.js?v=3.7.0"></script>
+    <script src="src/views/dashboard-view.js?v=3.7.0"></script>
+    <script src="src/views/workout-player-view.js?v=3.7.0"></script>
+    <script src="src/views/stats-inbody-view.js?v=3.7.0"></script>
+    <script src="src/core/cloud-sync.js?v=3.7.0"></script>
+    <script src="src/core/router.js?v=3.7.0"></script>
+    <script src="src/components/quick-action-sheet.js?v=3.7.0"></script>
+    <script src="src/components/muscle-heatmap.js?v=3.7.0"></script>
+    <script src="src/components/inbody-radar.js?v=3.7.0"></script>
+    <script src="src/components/fasting-stages.js?v=3.7.0"></script>
+    <script src="src/components/onboarding-wizard.js?v=3.7.0"></script>
+    <script src="src/core/local-ai-coach.js?v=3.7.0"></script>
+    <script src="src/core/app.js?v=3.7.0"></script>
+</body>
+</html>

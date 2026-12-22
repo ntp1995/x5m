@@ -1,0 +1,21 @@
+{
+  "name": "fitcoach-pro",
+  "version": "3.7.0",
+  "description": "FitCoach Pro — Native Android Fitness, Nutrition & Local AI Coach App",
+  "private": true,
+  "scripts": {
+    "build:web": "python _scripts/build_dist.py",
+    "cap:sync": "npx cap sync android",
+    "android:prepare": "python _scripts/build_dist.py && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/core": "^6.2.0",
+    "@capacitor/haptics": "^6.0.2",
+    "@capacitor/local-notifications": "^6.1.1",
+    "@capacitor/status-bar": "^6.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.0"
+  }
+}

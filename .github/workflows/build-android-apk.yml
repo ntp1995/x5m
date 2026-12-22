@@ -1,0 +1,53 @@
+name: Build FitCoach Android APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup Java 21 (for Android Gradle)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Stage clean web assets into www/
+        run: |
+          mkdir -p www
+          cp index.html sw.js manifest.json icon.svg www/
+          cp -r src video www/
+          cp *.jpg www/ 2>/dev/null || true
+
+      - name: Install Capacitor & Native Plugins
+        run: npm install --no-audit --no-fund
+
+      - name: Generate Android project & inject background notification permissions
+        run: |
+          npx cap add android
+          python3 -c 'from pathlib import Path; p=Path("android/app/src/main/AndroidManifest.xml"); t=p.read_text("utf-8"); perms="\n".join(["    <uses-permission android:name=\"android.permission."+x+"\" />" for x in ["POST_NOTIFICATIONS","SCHEDULE_EXACT_ALARM","RECEIVE_BOOT_COMPLETED","VIBRATE","WAKE_LOCK","CAMERA"]])+"\n</manifest>"; p.write_text(t.replace("</manifest>", perms) if "POST_NOTIFICATIONS" not in t else t, "utf-8")'
+          npx cap sync android
+
+      - name: Build Android APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload FitCoach APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FitCoach-Android-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
