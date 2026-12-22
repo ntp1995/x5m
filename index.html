@@ -16,11 +16,11 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging-compat.js"></script>
     <!-- FitCoach v3.0 Modular Stylesheets -->
-    <link rel="stylesheet" href="src/styles/tokens.css?v=3.7.3">
-    <link rel="stylesheet" href="src/styles/layout.css?v=3.7.3">
-    <link rel="stylesheet" href="src/styles/components.css?v=3.7.3">
-    <link rel="stylesheet" href="src/styles/views-workout.css?v=3.7.3">
-    <link rel="stylesheet" href="src/styles/views-v3.css?v=3.7.3">
+    <link rel="stylesheet" href="src/styles/tokens.css?v=3.7.4">
+    <link rel="stylesheet" href="src/styles/layout.css?v=3.7.4">
+    <link rel="stylesheet" href="src/styles/components.css?v=3.7.4">
+    <link rel="stylesheet" href="src/styles/views-workout.css?v=3.7.4">
+    <link rel="stylesheet" href="src/styles/views-v3.css?v=3.7.4">
 </head>
 
 <body>
@@ -57,33 +57,32 @@
     <!-- ================= HOME (FitCoach v3.1 WiseMeal + HomeWorkout Inspired) ================= -->
     <div class="page on" id="p-home">
         <div class="wrap">
-            <!-- Top Brand Bar (Clean, uncluttered, no overlapping elements) -->
-            <!-- Single-Row Clean Apple Health Top Bar -->
+            <!-- Clean 2-Tier Apple Health Header (Zero Overflow on 360px+ Mobile) -->
             <div class="v3-topbar">
-                <div>
-                    <h1 style="margin:0; font-size:24px; font-weight:900; letter-spacing:-0.6px; color:#111827; line-height:1.1;">FitCoach</h1>
-                    <div class="v3-header-meta">
-                        <span id="phaseTag" style="font-weight:700; color:#111827;">Phase 1</span>
-                        <span>•</span>
-                        <span id="wkTxt" style="font-weight:600; color:#6b7280;"></span>
-                        <span id="hsub" style="display:none;"></span>
+                <h1 class="v3-brand-title">FitCoach</h1>
+                <div class="v3-top-actions">
+                    <div id="cloudSyncPill" class="v3-header-pill" onclick="handleCloudSyncPillClick()" style="padding:0 10px; gap:5px;" title="สถานะ Cloud First Sync แตะเพื่อซิงก์">
+                        <span id="cloudSyncDot" style="display:inline-block; width:6.5px; height:6.5px; border-radius:50%; background:#34c759; flex-shrink:0;"></span>
+                        <span id="cloudSyncTxt" style="font-size:11px; color:#374151;">ซิงก์แล้ว</span>
                     </div>
-                </div>
-                <div class="v3-top-actions" style="gap:6px;">
-                    <button type="button" class="v3-header-pill" onclick="openOnboardingWizard(1)" title="ประเมินสุขภาพ & จัดโปรแกรม">
-                        <svg class="fc-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg>
-                        <span>แผนฝึก</span>
-                    </button>
                     <button type="button" id="fcAlertBellBtn" class="v3-icon-btn" onclick="openSystemAlertsModal()" title="ศูนย์แจ้งเตือนระบบ">
                         <svg class="fc-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
                         <span id="fcAlertBadge" style="display:none; position:absolute; top:-2px; right:-2px; min-width:16px; height:16px; padding:0 4px; border-radius:99px; background:#ff3b30; color:#fff; font-size:10px; font-weight:800; line-height:16px; text-align:center; border:1.5px solid #fff;">0</span>
                     </button>
-                    <div id="cloudSyncPill" class="v3-header-pill" onclick="handleCloudSyncPillClick()" style="padding:0 9px; gap:5px;" title="สถานะ Cloud First Sync แตะเพื่อซิงก์">
-                        <span id="cloudSyncDot" style="display:inline-block; width:6.5px; height:6.5px; border-radius:50%; background:#34c759;"></span>
-                        <span id="cloudSyncTxt" style="font-size:11px; color:#374151;">ซิงก์แล้ว</span>
-                    </div>
-                    <div id="userHeaderBadge" onclick="go('sync')" style="cursor:pointer; display:none;"></div>
+                    <div id="userHeaderBadge" class="v3-avatar-btn" onclick="go('sync')" style="display:none;" title="บัญชีและซิงก์ข้อมูล"></div>
                 </div>
+            </div>
+            <div class="v3-subbar">
+                <div class="v3-header-meta">
+                    <span id="phaseTag" style="font-weight:800; color:#111827;">Phase 1</span>
+                    <span style="color:#d1d5db;">•</span>
+                    <span id="wkTxt" style="font-weight:600; color:#6b7280;"></span>
+                    <span id="hsub" style="display:none;"></span>
+                </div>
+                <button type="button" class="v3-sub-pill" onclick="openOnboardingWizard(1)" title="ประเมินสุขภาพ & จัดโปรแกรม">
+                    <svg class="fc-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg>
+                    <span>แผนฝึก</span>
+                </button>
             </div>
 
             <!-- Scrollable History Calendar Strip -->
@@ -505,7 +504,7 @@
                     <div class="row" style="align-items:center;">
                         <div>
                             <div style="font-size:13.5px;font-weight:700;">เวอร์ชันแอป & แคชเครื่อง</div>
-                            <div class="sub" style="font-size:11.5px;" id="appVersionTxt">เวอร์ชัน 3.7.3 (PWA ติดตั้งแล้ว)</div>
+                            <div class="sub" style="font-size:11.5px;" id="appVersionTxt">เวอร์ชัน 3.7.4 (PWA ติดตั้งแล้ว)</div>
                         </div>
                         <button class="btn sm" onclick="forceAppUpdate()" style="font-size:12px;padding:6px 12px;background:rgba(14,165,233,0.15);color:var(--acc);border:1px solid rgba(14,165,233,0.3);"><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg> ตรวจหา & อัปเดตทันที</button>
                     </div>
@@ -877,7 +876,7 @@
     </div>
 
     
-    <!-- ================= MODAL: POST-WORKOUT CELEBRATION, SUMMARY & SHARE CARD (v3.7.3) ================= -->
+    <!-- ================= MODAL: POST-WORKOUT CELEBRATION, SUMMARY & SHARE CARD (v3.7.4) ================= -->
     <div id="fcWorkoutSummaryModal" class="fc-summary-modal-backdrop" style="display:none;" onclick="if(event.target===this)closeWorkoutSummaryModal()">
         <div class="fc-summary-sheet">
             <div class="fc-summary-sheet-bar"></div>
@@ -1216,7 +1215,7 @@
     </div>
 
     
-    <!-- ================= FULL-SCREEN AI SCANNING & LASER ANIMATION OVERLAY (v3.7.3) ================= -->
+    <!-- ================= FULL-SCREEN AI SCANNING & LASER ANIMATION OVERLAY (v3.7.4) ================= -->
     <div id="fcAiScanLoadingOverlay" class="fc-ai-scan-overlay" style="display:none;">
         <div class="fc-ai-scan-card" style="position:relative;">
             <button type="button" onclick="hideAiScanAnimation();" style="position:absolute; top:12px; right:12px; background:rgba(255,255,255,0.12); border:1px solid rgba(255,255,255,0.25); color:#fff; width:28px; height:28px; border-radius:50%; font-size:13px; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center; z-index:10;" title="ยกเลิกการสแกน"><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
@@ -1256,23 +1255,23 @@
 
     <!-- FitCoach v3.4 Modular JavaScript Architecture -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/bodymovin/5.12.2/lottie_light.min.js"></script>
-    <script src="src/core/icons.js?v=3.7.3"></script>
-    <script src="src/core/modals.js?v=3.7.3"></script>
-    <script src="src/data/exercises-db.js?v=3.7.3"></script>
-    <script src="src/core/store.js?v=3.7.3"></script>
-    <script src="src/data/thai-foods-db.js?v=3.7.3"></script>
-    <script src="src/data/supplements-db.js?v=3.7.3"></script>
-    <script src="src/views/dashboard-view.js?v=3.7.3"></script>
-    <script src="src/views/workout-player-view.js?v=3.7.3"></script>
-    <script src="src/views/stats-inbody-view.js?v=3.7.3"></script>
-    <script src="src/core/cloud-sync.js?v=3.7.3"></script>
-    <script src="src/core/router.js?v=3.7.3"></script>
-    <script src="src/components/quick-action-sheet.js?v=3.7.3"></script>
-    <script src="src/components/muscle-heatmap.js?v=3.7.3"></script>
-    <script src="src/components/inbody-radar.js?v=3.7.3"></script>
-    <script src="src/components/fasting-stages.js?v=3.7.3"></script>
-    <script src="src/components/onboarding-wizard.js?v=3.7.3"></script>
-    <script src="src/core/local-ai-coach.js?v=3.7.3"></script>
-    <script src="src/core/app.js?v=3.7.3"></script>
+    <script src="src/core/icons.js?v=3.7.4"></script>
+    <script src="src/core/modals.js?v=3.7.4"></script>
+    <script src="src/data/exercises-db.js?v=3.7.4"></script>
+    <script src="src/core/store.js?v=3.7.4"></script>
+    <script src="src/data/thai-foods-db.js?v=3.7.4"></script>
+    <script src="src/data/supplements-db.js?v=3.7.4"></script>
+    <script src="src/views/dashboard-view.js?v=3.7.4"></script>
+    <script src="src/views/workout-player-view.js?v=3.7.4"></script>
+    <script src="src/views/stats-inbody-view.js?v=3.7.4"></script>
+    <script src="src/core/cloud-sync.js?v=3.7.4"></script>
+    <script src="src/core/router.js?v=3.7.4"></script>
+    <script src="src/components/quick-action-sheet.js?v=3.7.4"></script>
+    <script src="src/components/muscle-heatmap.js?v=3.7.4"></script>
+    <script src="src/components/inbody-radar.js?v=3.7.4"></script>
+    <script src="src/components/fasting-stages.js?v=3.7.4"></script>
+    <script src="src/components/onboarding-wizard.js?v=3.7.4"></script>
+    <script src="src/core/local-ai-coach.js?v=3.7.4"></script>
+    <script src="src/core/app.js?v=3.7.4"></script>
 </body>
 </html>

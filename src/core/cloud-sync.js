@@ -840,7 +840,7 @@ function renderAuthUI() {
             <button type="button" class="btn sm" onclick="openCloudBackupsModal()" style="margin-top:8px; width:100%; font-size:12px; background:var(--card2); border:1px solid var(--line); color:var(--tx);">⏱ ดูจุดสำรองข้อมูลคลาวด์</button>
         `;
         if (userBadge) {
-            userBadge.innerHTML = `<img src="${photo}" style="width:28px; height:28px; border-radius:50%; border:2px solid var(--acc); object-fit:cover; display:block;" title="${name}">`;
+            userBadge.innerHTML = `<img src="${photo}" style="width:100%; height:100%; border-radius:50%; object-fit:cover; display:block;" title="${name}" alt="Profile">`;
             userBadge.style.display = 'block';
         }
     } else {

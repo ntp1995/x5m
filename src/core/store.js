@@ -1507,6 +1507,7 @@ function scheduleReactiveUIRefresh() {
     if (_fcReactiveTimer) clearTimeout(_fcReactiveTimer);
     _fcReactiveTimer = setTimeout(() => {
         _fcReactiveTimer = null;
+        try { if (typeof updateCloudSyncPill === 'function') updateCloudSyncPill(); } catch (e) {}
         try { if (typeof renderHomeAlertsUI === 'function') renderHomeAlertsUI(); } catch (e) {}
         try { if (typeof renderLocalAiHomeCard === 'function') renderLocalAiHomeCard(); } catch (e) {}
         try { if (typeof updateLocalAiModalTelemetry === 'function') updateLocalAiModalTelemetry(); } catch (e) {}
