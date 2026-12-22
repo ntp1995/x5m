@@ -45,6 +45,10 @@ function applyAppUpdateNow() {
 }
 
 async function forceAppUpdate() {
+    if (typeof isNativeOtaAvailable === 'function' && isNativeOtaAvailable()) {
+        await checkAndApplyOtaUpdate(true);
+        return;
+    }
     msg('กำลังล้างแคชและโหลดเวอร์ชันล่าสุด...');
     try {
         if ('caches' in window) {

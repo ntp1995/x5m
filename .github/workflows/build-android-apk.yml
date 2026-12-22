@@ -5,6 +5,9 @@ on:
     branches: [ main, master ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-apk:
     runs-on: ubuntu-latest
@@ -23,12 +26,24 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
-      - name: Stage clean web assets into www/
+      - name: Stage clean web assets into www/ & package OTA bundle.zip
         run: |
           mkdir -p www
           cp index.html sw.js manifest.json icon.svg www/
           cp -r src video www/
           cp *.jpg www/ 2>/dev/null || true
+          python3 -c 'import zipfile; from pathlib import Path; z=zipfile.ZipFile("bundle.zip","w",zipfile.ZIP_DEFLATED); [z.write(p, str(p.relative_to("www")).replace("\\","/")) for p in Path("www").rglob("*") if p.is_file()]; z.close()'
+          ls -lh bundle.zip
+
+      - name: Publish OTA bundle.zip to rolling GitHub Release (ota-latest)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view ota-latest >/dev/null 2>&1; then
+            gh release upload ota-latest bundle.zip ota-version.json --clobber
+          else
+            gh release create ota-latest bundle.zip ota-version.json --title "FitCoach OTA Latest" --notes "Automated self-hosted OTA web bundle for FitCoach Android APK."
+          fi
 
       - name: Install Capacitor & Native Plugins
         run: npm install --no-audit --no-fund
@@ -40,7 +55,7 @@ jobs:
           cp android-config/fitcoach-debug.keystore android/app/fitcoach-debug.keystore
           python3 -c 'from pathlib import Path; p=Path("android/variables.gradle"); t=p.read_text("utf-8"); assert "ext {" in t; p.write_text(t.replace("ext {", "ext {\n    rgcfaIncludeGoogle = true", 1) if "rgcfaIncludeGoogle" not in t else t, "utf-8")'
           python3 -c 'from pathlib import Path; p=Path("android/app/src/main/AndroidManifest.xml"); t=p.read_text("utf-8"); perms="\n".join(["    <uses-permission android:name=\"android.permission."+x+"\" />" for x in ["POST_NOTIFICATIONS","SCHEDULE_EXACT_ALARM","RECEIVE_BOOT_COMPLETED","VIBRATE","WAKE_LOCK","CAMERA"]])+"\n</manifest>"; p.write_text(t.replace("</manifest>", perms) if "POST_NOTIFICATIONS" not in t else t, "utf-8")'
-          python3 -c 'from pathlib import Path; p=Path("android/app/build.gradle"); t=p.read_text("utf-8"); s="    signingConfigs {\n        debug {\n            storeFile file(\"fitcoach-debug.keystore\")\n            storePassword \"android\"\n            keyAlias \"androiddebugkey\"\n            keyPassword \"android\"\n        }\n    }\n    buildTypes {\n        debug {\n            signingConfig signingConfigs.debug\n        }"; t=t.replace("    buildTypes {", s, 1) if "fitcoach-debug.keystore" not in t else t; t=t.replace("versionCode 1", "versionCode 4").replace("versionName \"1.0\"", "versionName \"3.7.4\""); p.write_text(t, "utf-8")'
+          python3 -c 'from pathlib import Path; p=Path("android/app/build.gradle"); t=p.read_text("utf-8"); s="    signingConfigs {\n        debug {\n            storeFile file(\"fitcoach-debug.keystore\")\n            storePassword \"android\"\n            keyAlias \"androiddebugkey\"\n            keyPassword \"android\"\n        }\n    }\n    buildTypes {\n        debug {\n            signingConfig signingConfigs.debug\n        }"; t=t.replace("    buildTypes {", s, 1) if "fitcoach-debug.keystore" not in t else t; t=t.replace("versionCode 1", "versionCode 5").replace("versionName \"1.0\"", "versionName \"3.8.0\""); p.write_text(t, "utf-8")'
           npx cap sync android
 
       - name: Build Android APK

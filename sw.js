@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fitcoach-v3.7.4';
+const CACHE_NAME = 'fitcoach-v3.8.0';
 const MEDIA_CACHE_NAME = 'fitcoach-media-v1';
 const ASSETS_TO_CACHE = [
   './',
@@ -23,6 +23,7 @@ const ASSETS_TO_CACHE = [
   './src/core/cloud-sync.js',
   './src/core/router.js',
   './src/core/local-ai-coach.js',
+  './src/core/ota-updater.js',
   './src/components/quick-action-sheet.js',
   './src/components/muscle-heatmap.js',
   './src/components/inbody-radar.js',
