@@ -16,11 +16,11 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging-compat.js"></script>
     <!-- FitCoach v3.0 Modular Stylesheets -->
-    <link rel="stylesheet" href="src/styles/tokens.css?v=3.7.2">
-    <link rel="stylesheet" href="src/styles/layout.css?v=3.7.2">
-    <link rel="stylesheet" href="src/styles/components.css?v=3.7.2">
-    <link rel="stylesheet" href="src/styles/views-workout.css?v=3.7.2">
-    <link rel="stylesheet" href="src/styles/views-v3.css?v=3.7.2">
+    <link rel="stylesheet" href="src/styles/tokens.css?v=3.7.3">
+    <link rel="stylesheet" href="src/styles/layout.css?v=3.7.3">
+    <link rel="stylesheet" href="src/styles/components.css?v=3.7.3">
+    <link rel="stylesheet" href="src/styles/views-workout.css?v=3.7.3">
+    <link rel="stylesheet" href="src/styles/views-v3.css?v=3.7.3">
 </head>
 
 <body>
@@ -505,7 +505,7 @@
                     <div class="row" style="align-items:center;">
                         <div>
                             <div style="font-size:13.5px;font-weight:700;">เวอร์ชันแอป & แคชเครื่อง</div>
-                            <div class="sub" style="font-size:11.5px;" id="appVersionTxt">เวอร์ชัน 3.7.2 (PWA ติดตั้งแล้ว)</div>
+                            <div class="sub" style="font-size:11.5px;" id="appVersionTxt">เวอร์ชัน 3.7.3 (PWA ติดตั้งแล้ว)</div>
                         </div>
                         <button class="btn sm" onclick="forceAppUpdate()" style="font-size:12px;padding:6px 12px;background:rgba(14,165,233,0.15);color:var(--acc);border:1px solid rgba(14,165,233,0.3);"><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg> ตรวจหา & อัปเดตทันที</button>
                     </div>
@@ -877,7 +877,7 @@
     </div>
 
     
-    <!-- ================= MODAL: POST-WORKOUT CELEBRATION, SUMMARY & SHARE CARD (v3.7.2) ================= -->
+    <!-- ================= MODAL: POST-WORKOUT CELEBRATION, SUMMARY & SHARE CARD (v3.7.3) ================= -->
     <div id="fcWorkoutSummaryModal" class="fc-summary-modal-backdrop" style="display:none;" onclick="if(event.target===this)closeWorkoutSummaryModal()">
         <div class="fc-summary-sheet">
             <div class="fc-summary-sheet-bar"></div>
@@ -1216,7 +1216,7 @@
     </div>
 
     
-    <!-- ================= FULL-SCREEN AI SCANNING & LASER ANIMATION OVERLAY (v3.7.2) ================= -->
+    <!-- ================= FULL-SCREEN AI SCANNING & LASER ANIMATION OVERLAY (v3.7.3) ================= -->
     <div id="fcAiScanLoadingOverlay" class="fc-ai-scan-overlay" style="display:none;">
         <div class="fc-ai-scan-card" style="position:relative;">
             <button type="button" onclick="hideAiScanAnimation();" style="position:absolute; top:12px; right:12px; background:rgba(255,255,255,0.12); border:1px solid rgba(255,255,255,0.25); color:#fff; width:28px; height:28px; border-radius:50%; font-size:13px; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center; z-index:10;" title="ยกเลิกการสแกน"><svg class="fc-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
@@ -1256,23 +1256,23 @@
 
     <!-- FitCoach v3.4 Modular JavaScript Architecture -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/bodymovin/5.12.2/lottie_light.min.js"></script>
-    <script src="src/core/icons.js?v=3.7.2"></script>
-    <script src="src/core/modals.js?v=3.7.2"></script>
-    <script src="src/data/exercises-db.js?v=3.7.2"></script>
-    <script src="src/core/store.js?v=3.7.2"></script>
-    <script src="src/data/thai-foods-db.js?v=3.7.2"></script>
-    <script src="src/data/supplements-db.js?v=3.7.2"></script>
-    <script src="src/views/dashboard-view.js?v=3.7.2"></script>
-    <script src="src/views/workout-player-view.js?v=3.7.2"></script>
-    <script src="src/views/stats-inbody-view.js?v=3.7.2"></script>
-    <script src="src/core/cloud-sync.js?v=3.7.2"></script>
-    <script src="src/core/router.js?v=3.7.2"></script>
-    <script src="src/components/quick-action-sheet.js?v=3.7.2"></script>
-    <script src="src/components/muscle-heatmap.js?v=3.7.2"></script>
-    <script src="src/components/inbody-radar.js?v=3.7.2"></script>
-    <script src="src/components/fasting-stages.js?v=3.7.2"></script>
-    <script src="src/components/onboarding-wizard.js?v=3.7.2"></script>
-    <script src="src/core/local-ai-coach.js?v=3.7.2"></script>
-    <script src="src/core/app.js?v=3.7.2"></script>
+    <script src="src/core/icons.js?v=3.7.3"></script>
+    <script src="src/core/modals.js?v=3.7.3"></script>
+    <script src="src/data/exercises-db.js?v=3.7.3"></script>
+    <script src="src/core/store.js?v=3.7.3"></script>
+    <script src="src/data/thai-foods-db.js?v=3.7.3"></script>
+    <script src="src/data/supplements-db.js?v=3.7.3"></script>
+    <script src="src/views/dashboard-view.js?v=3.7.3"></script>
+    <script src="src/views/workout-player-view.js?v=3.7.3"></script>
+    <script src="src/views/stats-inbody-view.js?v=3.7.3"></script>
+    <script src="src/core/cloud-sync.js?v=3.7.3"></script>
+    <script src="src/core/router.js?v=3.7.3"></script>
+    <script src="src/components/quick-action-sheet.js?v=3.7.3"></script>
+    <script src="src/components/muscle-heatmap.js?v=3.7.3"></script>
+    <script src="src/components/inbody-radar.js?v=3.7.3"></script>
+    <script src="src/components/fasting-stages.js?v=3.7.3"></script>
+    <script src="src/components/onboarding-wizard.js?v=3.7.3"></script>
+    <script src="src/core/local-ai-coach.js?v=3.7.3"></script>
+    <script src="src/core/app.js?v=3.7.3"></script>
 </body>
 </html>
