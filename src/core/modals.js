@@ -1,5 +1,5 @@
 ﻿/* FitCoach v3.0 — Core Modals & App Version */
-const APP_VERSION = '3.7.0';
+const APP_VERSION = '3.7.1';
 const DEMO_BYPASS_AUTH = false; // Set to false for Production Google Login gate
 
 /* ============ CUSTOM MODALS ============ */
@@ -527,7 +527,9 @@ function updateAuthGateState(user) {
     const gateBtn = document.getElementById('authGateBtn');
     const gateMsg = document.getElementById('authGateMsg');
 
-    if (user || DEMO_BYPASS_AUTH) {
+    let offlineBypass = false;
+    try { offlineBypass = localStorage.getItem('fc_offline_bypass') === '1'; } catch (e) {}
+    if (user || DEMO_BYPASS_AUTH || offlineBypass) {
         document.body.classList.remove('auth-required');
         if (gate) {
             gate.classList.add('hidden');

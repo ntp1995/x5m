@@ -3,7 +3,13 @@
   "appName": "FitCoach",
   "webDir": "www",
   "server": {
-    "androidScheme": "https"
+    "androidScheme": "https",
+    "allowNavigation": [
+      "fitcoachx5.firebaseapp.com",
+      "accounts.google.com",
+      "*.google.com",
+      "*.googleapis.com"
+    ]
   },
   "plugins": {
     "LocalNotifications": {

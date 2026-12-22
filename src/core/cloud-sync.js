@@ -874,8 +874,15 @@ function renderAuthUI() {
 async function loginWithGoogle() {
     if (!fbAuth) return fcAlert('Firebase SDK ยังไม่พร้อมทำงาน กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ต');
     const provider = new firebase.auth.GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+    const isNativeCapacitor = !!(typeof window !== 'undefined' && window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
     try {
         msg('กำลังเข้าสู่ระบบ Google...');
+        if (isNativeCapacitor) {
+            // Android WebView has no window.opener for popups -> always use full-page redirect
+            await fbAuth.signInWithRedirect(provider);
+            return;
+        }
         await fbAuth.signInWithPopup(provider);
     } catch (err) {
         console.error('Google Sign-in error:', err);
@@ -884,14 +891,19 @@ async function loginWithGoogle() {
         } else if (err.code === 'auth/configuration-not-found') {
             fcAlert(`ยังไม่ได้เปิดใช้งาน Google Sign-In ใน Firebase!\n\nวิธีแก้ไข:\n1. ไปที่ Firebase Console (โปรเจกต์ fitcoachx5)\n2. ไปที่เมนู Authentication > แท็บ "Sign-in method"\n3. กดเปิดใช้งาน (Enable) Google แล้วกด Save ครับ`);
         } else if (err.code === 'auth/unauthorized-domain') {
-            fcAlert(`โดเมนนี้ (${window.location.hostname}) ยังไม่ได้รับอนุญาตใน Firebase!
-
-กรุณาไปที่ Firebase Console > Authentication > Settings > Authorized domains แล้วเพิ่ม ${window.location.hostname} เข้าไปครับ`);
+            fcAlert(`โดเมนนี้ (${window.location.hostname}) ยังไม่ได้รับอนุญาตใน Firebase!\n\nกรุณาไปที่ Firebase Console > Authentication > Settings > Authorized domains แล้วเพิ่ม ${window.location.hostname} เข้าไปครับ`);
         } else if (err.code !== 'auth/popup-closed-by-user') {
             fcAlert('เข้าสู่ระบบไม่สำเร็จ: ' + err.message);
         }
         renderAuthUI();
     }
+}
+
+function continueOfflineMode() {
+    try { localStorage.setItem('fc_offline_bypass', '1'); } catch (e) {}
+    if (typeof updateAuthGateState === 'function') updateAuthGateState(null);
+    if (typeof render === 'function') render();
+    if (typeof msg === 'function') msg('เข้าใช้งานโหมดในเครื่องแล้ว (สามารถเชื่อมต่อ Google Cloud ภายหลังได้ที่หน้าตั้งค่า)');
 }
 
 async function logoutGoogle() {
