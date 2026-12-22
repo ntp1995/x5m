@@ -1311,7 +1311,11 @@ function renderCircumferenceChart(partKey) {
     `;
 }
 
-/* ============ TAPE MEASURE RULER MODAL (v3.5) ============ */
+/* ============ TAPE MEASURE RULER MODAL (v3.8.1 Real Scrollable Ruler + Direct Input) ============ */
+const TAPE_TICK_STEP = 0.5;
+const TAPE_TICK_PX = 12;
+let _tapeProgrammaticScroll = false;
+
 function openMeasureTapeModal(partKey) {
     if (partKey) window._selectedMeasurePart = partKey;
     const pk = window._selectedMeasurePart || 'waist';
@@ -1325,11 +1329,12 @@ function openMeasureTapeModal(partKey) {
     const titleEl = document.getElementById('tapeMetricTitle');
     if (titleEl) titleEl.textContent = info.name;
 
-    switchTapeUnit(savedUnit);
-    renderTapeRulerTicks();
-
     const sheet = document.getElementById('wmMeasureTapeSheet');
     if (sheet) sheet.style.display = 'flex';
+
+    renderTapeRulerTicks();
+    switchTapeUnit(savedUnit);
+    scrollTapeRulerToValue(window._tapeCurrentValue);
 }
 
 function closeMeasureTapeModal() {
@@ -1337,23 +1342,23 @@ function closeMeasureTapeModal() {
     if (sheet) sheet.style.display = 'none';
 }
 
-function updateTapeDisplay() {
-    const valEl = document.getElementById('tapeValueDisplay');
+function updateTapeDisplay(skipInput) {
+    const inpEl = document.getElementById('tapeDirectInput');
     const unitEl = document.getElementById('tapeUnitDisplay');
     const subEl = document.getElementById('tapeSubDisplay');
-    if (!valEl) return;
 
-    const cmStr = window._tapeCurrentValue.toFixed(1);
-    const inStr = cmToInches(window._tapeCurrentValue);
+    const cmVal = Number(window._tapeCurrentValue) || 80;
+    const cmStr = cmVal.toFixed(1);
+    const inStr = cmToInches(cmVal);
 
     if (window._tapeCurrentUnit === 'in') {
-        valEl.textContent = inStr;
+        if (inpEl && !skipInput && document.activeElement !== inpEl) inpEl.value = inStr;
         if (unitEl) unitEl.textContent = 'นิ้ว';
-        if (subEl) subEl.textContent = `≈ ${cmStr} ซม.`;
+        if (subEl) subEl.textContent = `≈ ${cmStr} ซม. • เลื่อนสายวัดหรือแตะพิมพ์ตัวเลข`;
     } else {
-        valEl.textContent = cmStr;
+        if (inpEl && !skipInput && document.activeElement !== inpEl) inpEl.value = cmStr;
         if (unitEl) unitEl.textContent = 'ซม.';
-        if (subEl) subEl.textContent = `≈ ${inStr} นิ้ว`;
+        if (subEl) subEl.textContent = `≈ ${inStr} นิ้ว • เลื่อนสายวัดหรือแตะพิมพ์ตัวเลข`;
     }
 }
 
@@ -1366,48 +1371,79 @@ function switchTapeUnit(unit) {
     }
     const btnCm = document.getElementById('tapeUnitCm');
     const btnIn = document.getElementById('tapeUnitIn');
-    if (unit === 'in') {
-        if (btnIn) { btnIn.style.background = '#10b981'; btnIn.style.color = '#fff'; }
-        if (btnCm) { btnCm.style.background = 'transparent'; btnCm.style.color = 'var(--dim)'; }
-    } else {
-        if (btnCm) { btnCm.style.background = '#10b981'; btnCm.style.color = '#fff'; }
-        if (btnIn) { btnIn.style.background = 'transparent'; btnIn.style.color = 'var(--dim)'; }
+    if (btnCm) btnCm.classList.toggle('active', unit !== 'in');
+    if (btnIn) btnIn.classList.toggle('active', unit === 'in');
+    updateTapeDisplay(false);
+}
+
+function scrollTapeRulerToValue(cmVal) {
+    const scrollEl = document.getElementById('wmRulerScroll');
+    if (!scrollEl) return;
+    const pk = window._selectedMeasurePart || 'waist';
+    const info = MEASURE_PARTS[pk];
+    const min = Math.floor(info.min || 20);
+    const max = Math.ceil(info.max || 180);
+    const clamped = Math.max(min, Math.min(max, Number(cmVal) || min));
+    const idx = Math.round((clamped - min) / TAPE_TICK_STEP);
+    _tapeProgrammaticScroll = true;
+    scrollEl.scrollLeft = idx * TAPE_TICK_PX;
+    setTimeout(() => { _tapeProgrammaticScroll = false; }, 100);
+}
+
+function onTapeRulerScroll(el) {
+    if (!el || _tapeProgrammaticScroll) return;
+    const pk = window._selectedMeasurePart || 'waist';
+    const info = MEASURE_PARTS[pk];
+    const min = Math.floor(info.min || 20);
+    const max = Math.ceil(info.max || 180);
+    const rawIdx = Math.round(el.scrollLeft / TAPE_TICK_PX);
+    const nextCm = Math.max(min, Math.min(max, +(min + rawIdx * TAPE_TICK_STEP).toFixed(1)));
+    if (nextCm !== window._tapeCurrentValue) {
+        window._tapeCurrentValue = nextCm;
+        updateTapeDisplay(false);
     }
-    updateTapeDisplay();
+}
+
+function onTapeDirectInput(rawVal) {
+    const num = parseFloat(rawVal);
+    if (isNaN(num)) return;
+    const pk = window._selectedMeasurePart || 'waist';
+    const info = MEASURE_PARTS[pk];
+    const min = Math.floor(info.min || 20);
+    const max = Math.ceil(info.max || 180);
+    const cmVal = window._tapeCurrentUnit === 'in' ? (num * 2.54) : num;
+    window._tapeCurrentValue = Math.max(min, Math.min(max, +cmVal.toFixed(1)));
+    updateTapeDisplay(true);
+    scrollTapeRulerToValue(window._tapeCurrentValue);
 }
 
 function adjustTapeValue(delta) {
     const pk = window._selectedMeasurePart || 'waist';
     const info = MEASURE_PARTS[pk];
     window._tapeCurrentValue = Math.max(info.min, Math.min(info.max, Math.round((window._tapeCurrentValue + delta) * 10) / 10));
-    updateTapeDisplay();
-    renderTapeRulerTicks();
+    updateTapeDisplay(false);
+    scrollTapeRulerToValue(window._tapeCurrentValue);
 }
 
 function renderTapeRulerTicks() {
     const container = document.getElementById('wmRulerTicks');
     if (!container) return;
 
-    const cur = window._tapeCurrentValue;
-    const start = Math.floor(cur - 15);
-    const end = Math.ceil(cur + 15);
+    const pk = window._selectedMeasurePart || 'waist';
+    const info = MEASURE_PARTS[pk];
+    const start = Math.floor(info.min || 20);
+    const end = Math.ceil(info.max || 180);
 
     let html = '';
-    for (let v = start; v <= end; v += 0.5) {
-        const isMajor = (v % 10 === 0);
-        const isMid = (v % 5 === 0 && !isMajor);
-        const isOne = (v % 1 === 0 && !isMid && !isMajor);
-
-        let h = 18;
-        if (isMajor) h = 42;
-        else if (isMid) h = 28;
-        else if (isOne) h = 22;
-
-        html += `
-            <div style="display:flex; flex-direction:column; align-items:center; width:14px; flex-shrink:0;">
-                ${isMajor ? `<span style="font-size:10px; font-weight:800; color:var(--dim); margin-bottom:4px;">${v}</span>` : ''}
-                <div style="width:${isMajor ? '2px' : '1px'}; height:${h}px; background:${isMajor ? 'var(--tx)' : 'var(--line)'};"></div>
-            </div>`;
+    for (let v = start; v <= end + 0.001; v += TAPE_TICK_STEP) {
+        const rv = Math.round(v * 10) / 10;
+        const isMajor = (Math.abs(rv % 5) < 0.01);
+        const isOne = (!isMajor && Math.abs(rv % 1) < 0.01);
+        const h = isMajor ? 40 : (isOne ? 24 : 14);
+        html += `<div style="display:flex; flex-direction:column; align-items:center; justify-content:flex-end; width:${TAPE_TICK_PX}px; flex-shrink:0; height:100%; padding-bottom:6px; box-sizing:border-box;">
+            ${isMajor ? `<span style="font-size:10px; font-weight:800; color:#6b7280; margin-bottom:4px; font-variant-numeric:tabular-nums;">${rv}</span>` : ''}
+            <div style="width:${isMajor ? '2px' : '1px'}; height:${h}px; border-radius:1px; background:${isMajor ? '#111827' : (isOne ? '#9ca3af' : '#d1d5db')};"></div>
+        </div>`;
     }
     container.innerHTML = html;
 }
@@ -1466,6 +1502,13 @@ function openBodySettingsModal() {
     if (wCb) wCb.checked = weightRem;
     if (mCb) mCb.checked = measRem;
 
+    const wUnit = D.cfg.weightUnit === 'lbs' ? 'lbs' : 'kg';
+    const lUnit = D.cfg.lengthUnit === 'ft' ? 'ft' : 'cm';
+    document.getElementById('cfgUnitKg')?.classList.toggle('active', wUnit === 'kg');
+    document.getElementById('cfgUnitLbs')?.classList.toggle('active', wUnit === 'lbs');
+    document.getElementById('cfgUnitCm')?.classList.toggle('active', lUnit === 'cm');
+    document.getElementById('cfgUnitFt')?.classList.toggle('active', lUnit === 'ft');
+
     if (typeof updatePushStatusUI === 'function') updatePushStatusUI();
 
     sheet.style.display = 'flex';
@@ -1480,8 +1523,11 @@ function toggleBodySetting(key, enabled) {
     if (!D.cfg) D.cfg = {};
     D.cfg[key] = !!enabled;
     save();
+    if (typeof syncBodyReminderNotifications === 'function') {
+        syncBodyReminderNotifications();
+    }
     if (typeof msg === 'function') {
-        const label = key === 'weightReminder' ? 'เตือนบันทึกน้ำหนัก (07:00)' : (key === 'measureReminder' ? 'เตือนวัดสัดส่วน (วันอาทิตย์)' : key);
+        const label = key === 'weightReminder' ? 'เตือนบันทึกน้ำหนัก (07:00)' : (key === 'measureReminder' ? 'เตือนวัดสัดส่วน (วันอาทิตย์ 08:00)' : key);
         msg(`${fcIcon(enabled ? 'bell' : 'check-circle')} ${enabled ? 'เปิด' : 'ปิด'}${label}แล้ว`);
     }
 }
@@ -1490,26 +1536,12 @@ function setBodyUnit(type, unit) {
     if (!D.cfg) D.cfg = {};
     if (type === 'weight') {
         D.cfg.weightUnit = unit;
-        const bKg = document.getElementById('cfgUnitKg');
-        const bLbs = document.getElementById('cfgUnitLbs');
-        if (unit === 'kg') {
-            if (bKg) { bKg.style.background = '#10b981'; bKg.style.color = '#fff'; }
-            if (bLbs) { bLbs.style.background = 'transparent'; bLbs.style.color = 'var(--dim)'; }
-        } else {
-            if (bLbs) { bLbs.style.background = '#10b981'; bLbs.style.color = '#fff'; }
-            if (bKg) { bKg.style.background = 'transparent'; bKg.style.color = 'var(--dim)'; }
-        }
+        document.getElementById('cfgUnitKg')?.classList.toggle('active', unit === 'kg');
+        document.getElementById('cfgUnitLbs')?.classList.toggle('active', unit === 'lbs');
     } else {
         D.cfg.lengthUnit = unit;
-        const bCm = document.getElementById('cfgUnitCm');
-        const bFt = document.getElementById('cfgUnitFt');
-        if (unit === 'cm') {
-            if (bCm) { bCm.style.background = '#10b981'; bCm.style.color = '#fff'; }
-            if (bFt) { bFt.style.background = 'transparent'; bFt.style.color = 'var(--dim)'; }
-        } else {
-            if (bFt) { bFt.style.background = '#10b981'; bFt.style.color = '#fff'; }
-            if (bCm) { bCm.style.background = 'transparent'; bCm.style.color = 'var(--dim)'; }
-        }
+        document.getElementById('cfgUnitCm')?.classList.toggle('active', unit === 'cm');
+        document.getElementById('cfgUnitFt')?.classList.toggle('active', unit === 'ft');
     }
     save();
     render();

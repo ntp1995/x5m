@@ -722,6 +722,7 @@ function initLocalAiNotifications() {
     if (_localAiClockRefreshTimer) clearInterval(_localAiClockRefreshTimer);
     if (getNativeLocalNotifsPlugin()) {
         syncNativeAndroidNotifications();
+        if (typeof syncBodyReminderNotifications === 'function') syncBodyReminderNotifications();
     }
     setTimeout(checkAndFireLocalAiNudges, 4000);
     _localAiNotifTimer = setInterval(checkAndFireLocalAiNudges, 10 * 60 * 1000);
@@ -787,6 +788,7 @@ function saveLocalAiNotifSettings() {
     save();
     if (getNativeLocalNotifsPlugin()) {
         syncNativeAndroidNotifications();
+        if (typeof syncBodyReminderNotifications === 'function') syncBodyReminderNotifications();
     }
     if (typeof fcClose === 'function') fcClose(true);
     if (typeof msg === 'function') msg(`${fcIcon('bell')} บันทึกการตั้งค่าแจ้งเตือน Local AI เรียบร้อยแล้ว`);

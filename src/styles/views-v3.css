@@ -2647,34 +2647,52 @@ body.dark .wm-measure-pin.selected {
     margin-bottom: 4px;
     text-align: center;
 }
+/* Real Horizontally Scrollable Tape Measure Ruler (v3.8.1) */
 .wm-ruler-track {
     position: relative;
     width: 100%;
-    height: 75px;
-    background: #f8fafc;
-    border-radius: 14px;
-    border: 1px solid #e2e8f0;
-    margin: 14px 0;
+    height: 82px;
+    background: #f8f9fb;
+    border-radius: 18px;
+    border: none;
+    margin: 8px 0 14px;
     overflow: hidden;
     display: flex;
     align-items: center;
-    justify-content: center;
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 12%, #000 88%, transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0%, #000 12%, #000 88%, transparent 100%);
 }
-body.dark .wm-ruler-track {
-    background: #0f172a;
-    border-color: #334155;
+.wm-ruler-scroll {
+    width: 100%;
+    height: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding: 0 calc(50% - 6px);
+    box-sizing: border-box;
+    display: flex;
+    align-items: flex-end;
+}
+.wm-ruler-scroll::-webkit-scrollbar {
+    display: none;
+}
+.wm-ruler-ticks {
+    display: flex;
+    align-items: flex-end;
+    height: 100%;
 }
 .wm-ruler-center-marker {
     position: absolute;
-    top: 0;
-    bottom: 0;
+    top: 8px;
+    bottom: 8px;
     left: 50%;
     width: 3px;
-    background: #00c070;
+    background: #007aff;
     transform: translateX(-50%);
     pointer-events: none;
     z-index: 3;
-    border-radius: 2px;
+    border-radius: 99px;
 }
 
 /* ============================================================================

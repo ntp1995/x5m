@@ -1741,37 +1741,93 @@ function getNotificationPermissionStatus() {
     return Notification.permission; // 'default', 'granted', 'denied'
 }
 
-function updatePushStatusUI() {
+function getBodyNativeNotifsPlugin() {
+    try {
+        if (typeof window !== 'undefined' && window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()) {
+            return (window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications) || null;
+        }
+    } catch (e) {}
+    return null;
+}
+
+async function syncBodyReminderNotifications() {
+    const plugin = getBodyNativeNotifsPlugin();
+    if (!plugin) return false;
+    try {
+        const perm = await plugin.checkPermissions();
+        if (!perm || perm.display !== 'granted') return false;
+        await plugin.cancel({ notifications: [{ id: 1011 }, { id: 1012 }] });
+        const toSchedule = [];
+        if (!D.cfg || D.cfg.weightReminder !== false) {
+            toSchedule.push({
+                id: 1011,
+                title: 'FitCoach • ได้เวลาชั่งน้ำหนักยามเช้า',
+                body: 'ชั่งน้ำหนักหลังตื่นนอนและปัสสาวะ เพื่อติดตามแนวโน้มลดเอวได้แม่นยำที่สุดครับ',
+                schedule: { on: { hour: 7, minute: 0 }, repeats: true, allowWhileIdle: true }
+            });
+        }
+        if (!D.cfg || D.cfg.measureReminder !== false) {
+            toSchedule.push({
+                id: 1012,
+                title: 'FitCoach • รอบวัดสัดส่วนวันอาทิตย์',
+                body: 'เช้าวันอาทิตย์: แตะเพื่อวัดรอบเอว รอบอก และสัดส่วนประจำสัปดาห์ครับ',
+                schedule: { on: { weekday: 1, hour: 8, minute: 0 }, repeats: true, allowWhileIdle: true }
+            });
+        }
+        if (toSchedule.length > 0) {
+            await plugin.schedule({ notifications: toSchedule });
+        }
+        return true;
+    } catch (e) {
+        console.warn('Native body reminders sync warning:', e);
+        return false;
+    }
+}
+
+async function updatePushStatusUI() {
     const badge = document.getElementById('pushStatusBadge');
     const btn = document.getElementById('btnRequestPushPerm');
     if (!badge) return;
 
-    const status = getNotificationPermissionStatus();
+    const nativePlugin = getBodyNativeNotifsPlugin();
+    let status = getNotificationPermissionStatus();
+    if (nativePlugin) {
+        try {
+            const p = await nativePlugin.checkPermissions();
+            status = (p && p.display === 'granted') ? 'granted' : ((p && p.display === 'denied') ? 'denied' : 'default');
+        } catch (e) {}
+    }
+
     if (status === 'granted') {
-        badge.textContent = 'เปิดใช้งานแล้ว ';
-        badge.style.background = '#d1fae5';
-        badge.style.color = '#047857';
+        badge.textContent = nativePlugin ? 'เปิดแล้ว (Native)' : 'เปิดใช้งานแล้ว';
+        badge.style.background = 'rgba(52,199,89,0.16)';
+        badge.style.color = '#15803d';
         if (btn) {
-            btn.innerHTML = '<span> เปิดแจ้งเตือนแล้ว</span>';
-            btn.style.background = '#059669';
+            btn.innerHTML = '<span>✓ เปิดแจ้งเตือนแล้ว</span>';
+            btn.style.background = '#34c759';
+            btn.style.color = '#ffffff';
             btn.disabled = true;
-            btn.style.opacity = '0.85';
+            btn.style.opacity = '0.92';
         }
     } else if (status === 'denied') {
-        badge.textContent = 'ถูกบล็อกในเบราว์เซอร์ ';
+        badge.textContent = 'ถูกปิดสิทธิ์ไว้';
         badge.style.background = '#fee2e2';
         badge.style.color = '#991b1b';
         if (btn) {
-            btn.innerHTML = '<span> ถูกปิดกั้นในสิทธิ์เบราว์เซอร์</span>';
-            btn.style.background = '#64748b';
+            btn.innerHTML = '<span>เปิดสิทธิ์ในตั้งค่าเครื่อง</span>';
+            btn.style.background = '#6b7280';
+            btn.style.color = '#ffffff';
+            btn.disabled = false;
+            btn.style.opacity = '1';
         }
     } else {
         badge.textContent = 'ยังไม่เปิดใช้งาน';
         badge.style.background = '#fef3c7';
         badge.style.color = '#b45309';
         if (btn) {
-            btn.innerHTML = '<span> เปิดรับการแจ้งเตือน</span>';
-            btn.style.background = '#10b981';
+            btn.innerHTML = '<span>เปิดรับแจ้งเตือน</span>';
+            btn.style.background = '#111827';
+            btn.style.color = '#ffffff';
             btn.disabled = false;
             btn.style.opacity = '1';
         }
@@ -1779,6 +1835,25 @@ function updatePushStatusUI() {
 }
 
 async function requestPushNotificationPermission() {
+    const nativePlugin = getBodyNativeNotifsPlugin();
+    if (nativePlugin) {
+        try {
+            const req = await nativePlugin.requestPermissions();
+            await updatePushStatusUI();
+            if (req && req.display === 'granted') {
+                await syncBodyReminderNotifications();
+                if (typeof fcAlert === 'function') {
+                    fcAlert(fcIcon('bell') + ' เปิดรับแจ้งเตือน Native Android สำเร็จ! ระบบจะเตือนชั่งน้ำหนัก (07:00) และวัดสัดส่วน (วันอาทิตย์ 08:00) แม้ปิดแอปครับ');
+                }
+            } else if (typeof fcAlert === 'function') {
+                fcAlert('ยังไม่ได้เปิดสิทธิ์การแจ้งเตือน — กรุณาไปที่ ตั้งค่ามือถือ > แอป > FitCoach > การแจ้งเตือน แล้วเปิดอนุญาตครับ');
+            }
+        } catch (e) {
+            if (typeof fcAlert === 'function') fcAlert('ไม่สามารถขอสิทธิ์แจ้งเตือนได้: ' + (e.message || e));
+        }
+        return;
+    }
+
     if (!('Notification' in window)) {
         if (typeof fcAlert === 'function') fcAlert('อุปกรณ์หรือเบราว์เซอร์นี้ยังไม่รองรับ Web Push Notifications ครับ');
         return;
@@ -1865,6 +1940,40 @@ async function saveFcmTokenToCloud(token) {
 }
 
 async function sendTestNotificationNow() {
+    const isSunday = (new Date().getDay() === 0);
+    const testTitle = isSunday ? 'FitCoach • รอบวัดสัดส่วน (ทดสอบ)' : 'FitCoach • ได้เวลาชั่งน้ำหนักยามเช้า (ทดสอบ)';
+    const testBody = isSunday
+        ? 'เช้าวันอาทิตย์: แตะเพื่อเปิดสายวัดสัดส่วนรอบเอว รอบอก รอบสะโพกทันที'
+        : 'ชั่งน้ำหนักหลังตื่นนอนและปัสสาวะ เพื่อผลลัพธ์ที่แม่นยำที่สุดครับ';
+
+    const nativePlugin = getBodyNativeNotifsPlugin();
+    if (nativePlugin) {
+        try {
+            let p = await nativePlugin.checkPermissions();
+            if (!p || p.display !== 'granted') {
+                p = await nativePlugin.requestPermissions();
+                await updatePushStatusUI();
+            }
+            if (!p || p.display !== 'granted') {
+                if (typeof fcAlert === 'function') fcAlert('กรุณาอนุญาตสิทธิ์การแจ้งเตือนของแอป FitCoach ในตั้งค่ามือถือก่อนครับ');
+                return;
+            }
+            await nativePlugin.schedule({
+                notifications: [{
+                    id: 1019,
+                    title: testTitle,
+                    body: testBody,
+                    schedule: { at: new Date(Date.now() + 1500), allowWhileIdle: true }
+                }]
+            });
+            await syncBodyReminderNotifications();
+            if (typeof msg === 'function') msg(fcIcon('bell') + ' ส่งแจ้งเตือนทดสอบเข้า Android แล้ว (จะเด้งใน 2 วินาที)');
+        } catch (err) {
+            if (typeof fcAlert === 'function') fcAlert('ส่งแจ้งเตือนทดสอบไม่สำเร็จ: ' + (err.message || err));
+        }
+        return;
+    }
+
     if (!('Notification' in window)) {
         if (typeof fcAlert === 'function') fcAlert('อุปกรณ์นี้ไม่รองรับการแจ้งเตือน');
         return;
@@ -1878,11 +1987,6 @@ async function sendTestNotificationNow() {
 
     try {
         const reg = await navigator.serviceWorker.ready;
-        const isSunday = (new Date().getDay() === 0);
-        const testTitle = isSunday ? ' รอบวัดสัดส่วนประจำสัปดาห์ (ทดสอบ)' : ' ได้เวลาชั่งน้ำหนักยามเช้า (ทดสอบ)';
-        const testBody = isSunday 
-            ? 'เช้าวันอาทิตย์: แตะเพื่อเปิดสายวัดสัดส่วนรอบเอว รอบอก รอบสะโพกทันที'
-            : 'ชั่งน้ำหนักหลังตื่นนอนและปัสสาวะ เพื่อผลลัพธ์ที่แม่นยำที่สุด แตะเพื่อบันทึกทันที';
         const testAction = isSunday ? 'measure' : 'weigh';
 
         await reg.showNotification(testTitle, {
@@ -1903,8 +2007,7 @@ async function sendTestNotificationNow() {
         if (typeof msg === 'function') msg(fcIcon('bell') + ' ส่งการแจ้งเตือนทดสอบเข้ามือถือเรียบร้อยแล้ว');
     } catch (err) {
         console.warn('Test notification error:', err);
-        // Fallback for environments without ServiceWorker showNotification
-        new Notification(' ได้เวลาชั่งน้ำหนักยามเช้า (FitCoach)', {
+        new Notification('ได้เวลาชั่งน้ำหนักยามเช้า (FitCoach)', {
             body: 'ระบบแจ้งเตือนทำงานได้สมบูรณ์แบบบนอุปกรณ์ของคุณ!',
             icon: './icon.svg'
         });
