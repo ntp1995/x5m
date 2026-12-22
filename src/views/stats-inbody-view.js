@@ -1311,9 +1311,9 @@ function renderCircumferenceChart(partKey) {
     `;
 }
 
-/* ============ TAPE MEASURE RULER MODAL (v3.8.1 Real Scrollable Ruler + Direct Input) ============ */
-const TAPE_TICK_STEP = 0.5;
-const TAPE_TICK_PX = 12;
+/* ============ TAPE MEASURE RULER MODAL (v3.8.2 — 0.1 cm Precision Scrollable Ruler) ============ */
+const TAPE_TICK_STEP = 0.1;
+const TAPE_TICK_PX = 8;
 let _tapeProgrammaticScroll = false;
 
 function openMeasureTapeModal(partKey) {
@@ -1431,19 +1431,18 @@ function renderTapeRulerTicks() {
 
     const pk = window._selectedMeasurePart || 'waist';
     const info = MEASURE_PARTS[pk];
-    const start = Math.floor(info.min || 20);
-    const end = Math.ceil(info.max || 180);
+    const startTenths = Math.round(Math.floor(info.min || 20) * 10);
+    const endTenths = Math.round(Math.ceil(info.max || 180) * 10);
 
     let html = '';
-    for (let v = start; v <= end + 0.001; v += TAPE_TICK_STEP) {
-        const rv = Math.round(v * 10) / 10;
-        const isMajor = (Math.abs(rv % 5) < 0.01);
-        const isOne = (!isMajor && Math.abs(rv % 1) < 0.01);
-        const h = isMajor ? 40 : (isOne ? 24 : 14);
-        html += `<div style="display:flex; flex-direction:column; align-items:center; justify-content:flex-end; width:${TAPE_TICK_PX}px; flex-shrink:0; height:100%; padding-bottom:6px; box-sizing:border-box;">
-            ${isMajor ? `<span style="font-size:10px; font-weight:800; color:#6b7280; margin-bottom:4px; font-variant-numeric:tabular-nums;">${rv}</span>` : ''}
-            <div style="width:${isMajor ? '2px' : '1px'}; height:${h}px; border-radius:1px; background:${isMajor ? '#111827' : (isOne ? '#9ca3af' : '#d1d5db')};"></div>
-        </div>`;
+    for (let t = startTenths; t <= endTenths; t++) {
+        if (t % 10 === 0) {
+            html += `<div class="wm-tk major"><span>${t / 10}</span><i></i></div>`;
+        } else if (t % 5 === 0) {
+            html += `<div class="wm-tk mid"><i></i></div>`;
+        } else {
+            html += `<div class="wm-tk"><i></i></div>`;
+        }
     }
     container.innerHTML = html;
 }
