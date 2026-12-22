@@ -1311,10 +1311,26 @@ function renderCircumferenceChart(partKey) {
     `;
 }
 
-/* ============ TAPE MEASURE RULER MODAL (v3.8.2 — 0.1 cm Precision Scrollable Ruler) ============ */
+/* ============ TAPE MEASURE RULER MODAL (v3.8.3 — Exact 0.1 Step in BOTH cm & in) ============ */
 const TAPE_TICK_STEP = 0.1;
 const TAPE_TICK_PX = 8;
 let _tapeProgrammaticScroll = false;
+
+function getTapeRulerBoundsInUnit(unit) {
+    const pk = window._selectedMeasurePart || 'waist';
+    const info = MEASURE_PARTS[pk];
+    const minCm = Math.floor(info.min || 20);
+    const maxCm = Math.ceil(info.max || 180);
+    if (unit === 'in') {
+        return {
+            min: Math.floor((minCm / 2.54) * 10) / 10,
+            max: Math.ceil((maxCm / 2.54) * 10) / 10,
+            minCm,
+            maxCm
+        };
+    }
+    return { min: minCm, max: maxCm, minCm, maxCm };
+}
 
 function openMeasureTapeModal(partKey) {
     if (partKey) window._selectedMeasurePart = partKey;
@@ -1332,9 +1348,7 @@ function openMeasureTapeModal(partKey) {
     const sheet = document.getElementById('wmMeasureTapeSheet');
     if (sheet) sheet.style.display = 'flex';
 
-    renderTapeRulerTicks();
     switchTapeUnit(savedUnit);
-    scrollTapeRulerToValue(window._tapeCurrentValue);
 }
 
 function closeMeasureTapeModal() {
@@ -1349,21 +1363,26 @@ function updateTapeDisplay(skipInput) {
 
     const cmVal = Number(window._tapeCurrentValue) || 80;
     const cmStr = cmVal.toFixed(1);
-    const inStr = cmToInches(cmVal);
+    const inStr = (window._tapeUnitDisplayVal != null && window._tapeCurrentUnit === 'in')
+        ? Number(window._tapeUnitDisplayVal).toFixed(1)
+        : cmToInches(cmVal);
 
     if (window._tapeCurrentUnit === 'in') {
         if (inpEl && !skipInput && document.activeElement !== inpEl) inpEl.value = inStr;
         if (unitEl) unitEl.textContent = 'นิ้ว';
-        if (subEl) subEl.textContent = `≈ ${cmStr} ซม. • เลื่อนสายวัดหรือแตะพิมพ์ตัวเลข`;
+        if (subEl) subEl.textContent = `≈ ${cmStr} ซม. • เลื่อนสายวัดทีละ 0.1 นิ้ว หรือแตะพิมพ์ตัวเลข`;
     } else {
         if (inpEl && !skipInput && document.activeElement !== inpEl) inpEl.value = cmStr;
         if (unitEl) unitEl.textContent = 'ซม.';
-        if (subEl) subEl.textContent = `≈ ${inStr} นิ้ว • เลื่อนสายวัดหรือแตะพิมพ์ตัวเลข`;
+        if (subEl) subEl.textContent = `≈ ${inStr} นิ้ว • เลื่อนสายวัดทีละ 0.1 ซม. หรือแตะพิมพ์ตัวเลข`;
     }
 }
 
 function switchTapeUnit(unit) {
     window._tapeCurrentUnit = unit;
+    window._tapeUnitDisplayVal = (unit === 'in')
+        ? Math.round((Number(window._tapeCurrentValue) / 2.54) * 10) / 10
+        : Math.round(Number(window._tapeCurrentValue) * 10) / 10;
     if (typeof D !== 'undefined' && D) {
         if (!D.cfg) D.cfg = {};
         D.cfg.measureUnit = unit;
@@ -1373,18 +1392,19 @@ function switchTapeUnit(unit) {
     const btnIn = document.getElementById('tapeUnitIn');
     if (btnCm) btnCm.classList.toggle('active', unit !== 'in');
     if (btnIn) btnIn.classList.toggle('active', unit === 'in');
+    renderTapeRulerTicks();
     updateTapeDisplay(false);
+    scrollTapeRulerToValue(window._tapeCurrentValue);
 }
 
 function scrollTapeRulerToValue(cmVal) {
     const scrollEl = document.getElementById('wmRulerScroll');
     if (!scrollEl) return;
-    const pk = window._selectedMeasurePart || 'waist';
-    const info = MEASURE_PARTS[pk];
-    const min = Math.floor(info.min || 20);
-    const max = Math.ceil(info.max || 180);
-    const clamped = Math.max(min, Math.min(max, Number(cmVal) || min));
-    const idx = Math.round((clamped - min) / TAPE_TICK_STEP);
+    const unit = window._tapeCurrentUnit === 'in' ? 'in' : 'cm';
+    const b = getTapeRulerBoundsInUnit(unit);
+    const valInUnit = unit === 'in' ? (Number(cmVal) / 2.54) : Number(cmVal);
+    const clamped = Math.max(b.min, Math.min(b.max, isNaN(valInUnit) ? b.min : valInUnit));
+    const idx = Math.round((clamped - b.min) / TAPE_TICK_STEP);
     _tapeProgrammaticScroll = true;
     scrollEl.scrollLeft = idx * TAPE_TICK_PX;
     setTimeout(() => { _tapeProgrammaticScroll = false; }, 100);
@@ -1392,13 +1412,15 @@ function scrollTapeRulerToValue(cmVal) {
 
 function onTapeRulerScroll(el) {
     if (!el || _tapeProgrammaticScroll) return;
-    const pk = window._selectedMeasurePart || 'waist';
-    const info = MEASURE_PARTS[pk];
-    const min = Math.floor(info.min || 20);
-    const max = Math.ceil(info.max || 180);
+    const unit = window._tapeCurrentUnit === 'in' ? 'in' : 'cm';
+    const b = getTapeRulerBoundsInUnit(unit);
     const rawIdx = Math.round(el.scrollLeft / TAPE_TICK_PX);
-    const nextCm = Math.max(min, Math.min(max, +(min + rawIdx * TAPE_TICK_STEP).toFixed(1)));
-    if (nextCm !== window._tapeCurrentValue) {
+    const unitVal = Math.max(b.min, Math.min(b.max, +(b.min + rawIdx * TAPE_TICK_STEP).toFixed(1)));
+    const nextCm = unit === 'in'
+        ? Math.max(b.minCm, Math.min(b.maxCm, +(unitVal * 2.54).toFixed(2)))
+        : unitVal;
+    if (unitVal !== window._tapeUnitDisplayVal) {
+        window._tapeUnitDisplayVal = unitVal;
         window._tapeCurrentValue = nextCm;
         updateTapeDisplay(false);
     }
@@ -1407,20 +1429,26 @@ function onTapeRulerScroll(el) {
 function onTapeDirectInput(rawVal) {
     const num = parseFloat(rawVal);
     if (isNaN(num)) return;
-    const pk = window._selectedMeasurePart || 'waist';
-    const info = MEASURE_PARTS[pk];
-    const min = Math.floor(info.min || 20);
-    const max = Math.ceil(info.max || 180);
-    const cmVal = window._tapeCurrentUnit === 'in' ? (num * 2.54) : num;
-    window._tapeCurrentValue = Math.max(min, Math.min(max, +cmVal.toFixed(1)));
+    const unit = window._tapeCurrentUnit === 'in' ? 'in' : 'cm';
+    const b = getTapeRulerBoundsInUnit(unit);
+    const clampedUnit = Math.max(b.min, Math.min(b.max, +num.toFixed(1)));
+    window._tapeUnitDisplayVal = clampedUnit;
+    window._tapeCurrentValue = unit === 'in'
+        ? Math.max(b.minCm, Math.min(b.maxCm, +(clampedUnit * 2.54).toFixed(2)))
+        : clampedUnit;
     updateTapeDisplay(true);
     scrollTapeRulerToValue(window._tapeCurrentValue);
 }
 
 function adjustTapeValue(delta) {
-    const pk = window._selectedMeasurePart || 'waist';
-    const info = MEASURE_PARTS[pk];
-    window._tapeCurrentValue = Math.max(info.min, Math.min(info.max, Math.round((window._tapeCurrentValue + delta) * 10) / 10));
+    const unit = window._tapeCurrentUnit === 'in' ? 'in' : 'cm';
+    const b = getTapeRulerBoundsInUnit(unit);
+    const curUnit = window._tapeUnitDisplayVal != null ? window._tapeUnitDisplayVal : (unit === 'in' ? window._tapeCurrentValue / 2.54 : window._tapeCurrentValue);
+    const nextUnit = Math.max(b.min, Math.min(b.max, Math.round((curUnit + delta) * 10) / 10));
+    window._tapeUnitDisplayVal = nextUnit;
+    window._tapeCurrentValue = unit === 'in'
+        ? Math.max(b.minCm, Math.min(b.maxCm, +(nextUnit * 2.54).toFixed(2)))
+        : nextUnit;
     updateTapeDisplay(false);
     scrollTapeRulerToValue(window._tapeCurrentValue);
 }
@@ -1429,10 +1457,10 @@ function renderTapeRulerTicks() {
     const container = document.getElementById('wmRulerTicks');
     if (!container) return;
 
-    const pk = window._selectedMeasurePart || 'waist';
-    const info = MEASURE_PARTS[pk];
-    const startTenths = Math.round(Math.floor(info.min || 20) * 10);
-    const endTenths = Math.round(Math.ceil(info.max || 180) * 10);
+    const unit = window._tapeCurrentUnit === 'in' ? 'in' : 'cm';
+    const b = getTapeRulerBoundsInUnit(unit);
+    const startTenths = Math.round(b.min * 10);
+    const endTenths = Math.round(b.max * 10);
 
     let html = '';
     for (let t = startTenths; t <= endTenths; t++) {
