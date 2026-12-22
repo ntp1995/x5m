@@ -1,6 +1,6 @@
 /* ============================================================================
-   FitCoach v3.6.0 — Local Sports-Science AI Coach, Daily Analyzer &
-   Smart Adaptive Notification Engine (100% On-Device, Zero-Cost, Offline-Ready)
+   FitCoach v3.9.0 — Hybrid Real Gemini AI + Smart Contextual Local AI Coach,
+   Daily Analyzer & Smart Adaptive Notification Engine
    ============================================================================ */
 
 const LOCAL_AI_DEFAULT_NOTIFS = {
@@ -189,12 +189,16 @@ function analyzeLocalAiState() {
             subtext = `ร่างกายขาดน้ำจะทำให้หิวหลอกและเผาผลาญตก — เติมน้ำตอนนี้และเก็บโปรตีนอีก ${remPro}g นะครับ`;
             primaryAction = { label: '+ เติมน้ำดื่ม', onclick: 'openWaterLogModal()' };
         } else if (remPro > proTarget * 0.55) {
-            headline = `โปรตีนยังขาดอีก ${remPro}g (งบเหลือ ${Math.max(0, remCal)} kcal)`;
-            subtext = 'ช่วงบ่ายแนะนำเติมโปรตีนลีน (ไข่ต้ม / นมโปรตีน RTD / อกไก่) จะได้ไม่หิวหนักตอนเย็นครับ';
+            headline = `โปรตีนยังขาดอีก ${remPro}g (${remCal >= 0 ? `งบเหลือ ${remCal.toLocaleString()} kcal` : `เกิน +${Math.abs(remCal).toLocaleString()} kcal`})`;
+            subtext = remCal >= 0
+                ? 'ช่วงบ่ายแนะนำเติมโปรตีนลีน (ไข่ต้ม / นมโปรตีน RTD / อกไก่) จะได้ไม่หิวหนักตอนเย็นครับ'
+                : 'งบแคลเกินแล้ว ช่วงบ่ายเน้นโปรตีนลีนสุดๆ หรือน้ำเปล่า/ชาไม่หวานก่อนนะครับ';
             primaryAction = { label: '+ บันทึกอาหาร', onclick: "openAddMealModal('snack')" };
         } else {
-            headline = `คุมจังหวะได้ดีมาก! เหลืองบ ${Math.max(0, remCal)} kcal`;
-            subtext = `โปรตีน ${pro}/${proTarget}g (${proPct}%) • น้ำดื่ม ${waterPct}% • เตรียมแรงไว้สำหรับช่วงเย็นได้เลย`;
+            headline = remCal >= 0
+                ? `คุมจังหวะได้ดีมาก! เหลืองบ ${remCal.toLocaleString()} kcal`
+                : `วันนี้แคลเกินงบ +${Math.abs(remCal).toLocaleString()} kcal — ดึงกลับเบาๆ`;
+            subtext = `โปรตีน ${pro}/${proTarget}g (${proPct}%) • น้ำดื่ม ${waterPct}% • ${remCal >= 0 ? 'เตรียมแรงไว้สำหรับช่วงเย็นได้เลย' : 'มื้อหน้าเน้นผัก/น้ำไม่หวานช่วยบาลานซ์ครับ'}`;
             primaryAction = { label: 'ถามโค้ชมื้อเย็น', onclick: "openLocalAiCoachModal('วันนี้ควรกินอะไรเพิ่ม?')" };
         }
     } else if (clock.hour < 20) {
@@ -213,7 +217,7 @@ function analyzeLocalAiState() {
         } else {
             headline = `ภารกิจฝึกวันนี้สำเร็จแล้ว! เติมโปรตีนซ่อมกล้ามเนื้อ`;
             subtext = remPro > 15
-                ? `ยังขาดโปรตีนอีก ${remPro}g (งบเหลือ ${Math.max(0, remCal)} kcal) — เติมมื้อเย็นโปรตีนสูงแล้วปิดวันสวยๆ ครับ`
+                ? `ยังขาดโปรตีนอีก ${remPro}g (${remCal >= 0 ? `งบเหลือ ${remCal.toLocaleString()} kcal` : `เกิน +${Math.abs(remCal).toLocaleString()} kcal`}) — ${remCal >= 0 ? 'เติมมื้อเย็นโปรตีนสูงแล้วปิดวันสวยๆ ครับ' : 'เน้นโปรตีนเบาๆ ไม่เพิ่มคาร์บ/ไขมันครับ'}`
                 : `โปรตีนครบเป้าแล้ว (${pro}g) • ดื่มน้ำให้ครบแล้วเตรียมเริ่ม IF คืนนี้ได้เลย`;
             primaryAction = remPro > 15
                 ? { label: '+ บันทึกมื้อเย็น', onclick: "openAddMealModal('dinner')" }
@@ -236,16 +240,40 @@ function analyzeLocalAiState() {
     const mission = typeof getActiveMissionInfo === 'function' ? getActiveMissionInfo() : null;
     const targetWeight = (typeof D !== 'undefined' && D.cfg && D.cfg.targetWeight) ? Number(D.cfg.targetWeight) : 70.0;
 
+    const calStatusText = remCal >= 0
+        ? `เหลือ ${remCal.toLocaleString()} kcal`
+        : `เกิน +${Math.abs(remCal).toLocaleString()} kcal`;
+    const calStatusHtml = remCal >= 0
+        ? `<b style="color:#007aff;">เหลือ ${remCal.toLocaleString()} kcal</b>`
+        : `<b style="color:#dc2626;">เกิน +${Math.abs(remCal).toLocaleString()} kcal</b>`;
+    const isLateNight = clock.hour >= 22 || clock.hour < 5;
+    const todayMeals = Array.isArray(tc.meals) ? tc.meals.slice(-15).map(m => ({
+        name: String(m.name || 'มื้ออาหาร'),
+        type: String(m.type || ''),
+        cal: Number(m.cal || 0),
+        pro: Number(m.pro || 0),
+        carbs: Number(m.carbs || 0),
+        fat: Number(m.fat || 0),
+        sodium: Number(m.sodium || 0),
+        sugar: Number(m.sugar || 0)
+    })) : [];
+    const clockText = `${String(clock.hour).padStart(2, '0')}:${String(clock.minute).padStart(2, '0')}`;
+    const bioHeightCm = Number(bio.height || (typeof D !== 'undefined' && D.cfg && D.cfg.height) || 0);
+    const bioBf = Number(tc.bf || [...checks].reverse().find(c => c && Number(c.bf) > 0)?.bf || bio.bf || 0);
+    const bioBmi = (bioHeightCm >= 120 && latestW >= 30) ? +(latestW / Math.pow(bioHeightCm / 100, 2)).toFixed(1) : 0;
+
     return {
-        todayIso, clock, period, periodLabel,
+        todayIso, clock, clockText, isLateNight, period, periodLabel,
         readiness, headline, subtext, primaryAction,
         latestW, avg7W, dayDeltaW, diffFromAvg7, weeklyLossRate, targetWeight,
+        bioHeightCm, bioBf, bioBmi,
         isTodayWeighed, waterRetentionSuspected, ySodium,
         cal, baseCalTarget, extraStepCal, neatExcessSteps, workoutKcalToday,
-        calTarget, strictRemCal, remCal,
+        calTarget, strictRemCal, remCal, calStatusText, calStatusHtml,
         pro, proTarget, remPro, proPct,
         carbs, carbsTarget, remCarbs, fat, fatTarget, remFat,
         water, waterTarget, waterPct, steps, stepTarget, sodium, sugar,
+        todayMeals,
         workedOutToday, streak: wStreak.streak, graceLeft: wStreak.graceRemainingThisWeek,
         sess14Days, latestHrv, latestPain, ifActive, ifElapsedHrs, mission
     };
@@ -259,6 +287,12 @@ function renderLocalAiHomeCard() {
     const readyColor = st.readiness >= 80 ? '#15803d' : (st.readiness >= 65 ? '#007aff' : '#d97706');
     const readyBg = st.readiness >= 80 ? 'rgba(52,199,89,0.14)' : (st.readiness >= 65 ? 'rgba(0,122,255,0.12)' : 'rgba(255,149,0,0.15)');
 
+    const hasGemini = getGeminiCoachKeys().length > 0;
+    const coachTitle = hasGemini ? 'AI โค้ชส่วนตัว' : 'Local AI โค้ชส่วนตัว';
+    const coachSub = hasGemini
+        ? `${st.periodLabel} • Gemini AI + ข้อมูลจริงในเครื่อง`
+        : `${st.periodLabel} • Smart Local AI (เชื่อม Gemini ได้)`;
+
     mount.innerHTML = `
     <div class="card" style="padding:15px 16px !important; margin-bottom:0; position:relative; overflow:hidden;">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
@@ -268,10 +302,10 @@ function renderLocalAiHomeCard() {
                 </span>
                 <div style="min-width:0;">
                     <div style="display:flex; align-items:center; gap:6px;">
-                        <span style="font-size:13px; font-weight:900; color:#111827;">Local AI โค้ชส่วนตัว</span>
+                        <span style="font-size:13px; font-weight:900; color:#111827;">${coachTitle}</span>
                         <span style="font-size:10px; font-weight:800; padding:2px 7px; border-radius:99px; background:${readyBg}; color:${readyColor}; font-variant-numeric:tabular-nums;">พร้อม ${st.readiness}/100</span>
                     </div>
-                    <div style="font-size:10.5px; color:#6b7280; font-weight:600;">${st.periodLabel} • วิเคราะห์ในเครื่อง 100%</div>
+                    <div style="font-size:10.5px; color:#6b7280; font-weight:600;">${coachSub}</div>
                 </div>
             </div>
             <button type="button" onclick="openLocalAiNotifSettingsModal()" style="width:30px; height:30px; border-radius:99px; border:none; background:#f3f4f6; color:#374151; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; flex-shrink:0;" title="ตั้งค่าการแจ้งเตือนอัจฉริยะ">
@@ -295,234 +329,562 @@ function renderLocalAiHomeCard() {
     </div>`;
 }
 
-/* ============ 3. INTERACTIVE LOCAL AI COACH CHAT & ON-DEVICE THAI NLP ============ */
-function answerLocalAiQuestion(questionRaw) {
+/* ============ 3. HYBRID REAL GEMINI AI + SMART CONTEXTUAL LOCAL COACH ============ */
+let _localAiSending = false;
+
+function escapeCoachHtml(str) {
+    return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function formatCoachMarkdownSafe(rawText) {
+    let s = escapeCoachHtml(rawText).trim();
+    // Convert **bold** and *italic* safely after escaping
+    s = s.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+    s = s.replace(/(^|[\s(])\*([^*\n]+?)\*(?=[\s).,!?]|$)/g, '$1<i>$2</i>');
+    // Normalize markdown list lines ("- " / "* ") to clean bullets
+    s = s.replace(/^[*-]\s+/gm, '• ');
+    // Convert newlines to <br>
+    s = s.replace(/\r?\n/g, '<br>');
+    return s;
+}
+
+function getGeminiCoachKeys() {
+    const k1 = (typeof D !== 'undefined' && D.cfg && D.cfg.aiKey) ? String(D.cfg.aiKey).trim() : '';
+    const k2 = (typeof D !== 'undefined' && D.cfg && D.cfg.aiKeyBackup) ? String(D.cfg.aiKeyBackup).trim() : '';
+    return [k1, k2].filter((k, i, arr) => k && arr.indexOf(k) === i);
+}
+
+function buildGeminiCoachSystemPrompt(st) {
+    const mealLines = (st.todayMeals && st.todayMeals.length)
+        ? st.todayMeals.map(m => `  - ${m.name}: ${m.cal} kcal (P${m.pro}g / C${m.carbs}g / F${m.fat}g${m.sodium ? ` / โซเดียม ${m.sodium}mg` : ''})`).join('\n')
+        : '  - ยังไม่มีบันทึกมื้ออาหารวันนี้';
+
+    const courseLine = st.mission
+        ? `${st.mission.title} (สัปดาห์ ${st.mission.curW}/${st.mission.weeks}, เหลือ ${st.mission.daysLeft} วัน)`
+        : 'ลดไขมัน/กระชับสัดส่วน';
+
+    const calState = st.remCal >= 0
+        ? `เหลืองบยืดหยุ่น ${st.remCal} kcal (งบเข้มไม่รวม NEAT เหลือ ${Math.max(0, st.strictRemCal)} kcal)`
+        : `เกินงบแล้ว +${Math.abs(st.remCal)} kcal (เกินงบหลัก +${Math.abs(st.strictRemCal)} kcal)`;
+
+    return `คุณคือ "โค้ชฟิตส่วนตัว FitCoach AI" ที่ฉลาด จริงใจ คุยสนุกเป็นธรรมชาติเหมือนเทรนเนอร์มืออาชีพจริงๆ (ไม่ใช่บอทที่ก๊อปข้อความซ้ำๆ)
+
+[ข้อมูลสดของผู้ใช้ ณ เวลานี้]
+- เวลาปัจจุบัน (ไทย): ${st.clockText} น. (${st.isLateNight ? 'ดึกมาก/ใกล้เวลานอนแล้ว!' : st.periodLabel})
+- คอร์สปัจจุบัน: ${courseLine}
+- น้ำหนัก: ล่าสุด ${st.latestW.toFixed(1)} กก. | เฉลี่ย 7 วัน ${st.avg7W.toFixed(1)} กก. | อัตรา 14 วัน ${st.weeklyLossRate} กก./สัปดาห์ | เป้าหมาย ${st.targetWeight.toFixed(1)} กก.${st.bioBf ? ` | ไขมัน ${st.bioBf}%` : ''}${st.bioBmi ? ` | BMI ${st.bioBmi}` : ''}
+- พลังงานวันนี้: กินไปแล้ว ${st.cal} kcal | งบหลัก ${st.baseCalTarget} kcal | โบนัส NEAT จากก้าวเดิน (${st.steps} ก้าว) +${st.extraStepCal} kcal | งบรวม ${st.calTarget} kcal | เผาผลาญจากฝึกวันนี้ ~${st.workoutKcalToday} kcal
+- สถานะแคลอรี่: ${calState}
+- มาโครวันนี้: โปรตีน ${st.pro}/${st.proTarget}g (${st.remPro > 0 ? `ขาด ${st.remPro}g` : 'ครบแล้ว'}) | คาร์บ ${st.carbs}/${st.carbsTarget}g (${st.remCarbs >= 0 ? `เหลือ ${st.remCarbs}g` : `เกิน +${Math.abs(st.remCarbs)}g`}) | ไขมัน ${st.fat}/${st.fatTarget}g (${st.remFat >= 0 ? `เหลือ ${st.remFat}g` : `เกิน +${Math.abs(st.remFat)}g`})
+- โซเดียม ${st.sodium}mg | น้ำตาล ${st.sugar}g | น้ำดื่ม ${st.water}/${st.waterTarget}ml (${st.waterPct}%)
+- การทำ IF: ${st.ifActive ? `กำลังอดอาหารมาแล้ว ${st.ifElapsedHrs} ชม.` : 'ยังไม่เริ่ม IF'}
+- การฟื้นตัว/ฝึก: ความพร้อม ${st.readiness}/100 | HRV ${st.latestHrv}ms | ปวดหลัง ${st.latestPain}/10 | ซ้อมวันนี้แล้ว: ${st.workedOutToday ? 'ใช่' : 'ยัง'} | Streak ${st.streak} วัน (พักผ่อนผันเหลือ ${st.graceLeft}/1 วัน)
+- มื้อที่กินไปแล้ววันนี้:
+${mealLines}
+
+[กฎการตอบที่สำคัญมาก]
+1. ตอบเป็นภาษาไทยที่เป็นธรรมชาติ เหมือนคนจริงคุยแชท (สุภาพ กระชับ ใช้ "ครับ" ลงท้าย)
+2. ตอบตรงคำถามก่อนทันที! ห้ามดัมป์สรุปตัวเลขทั้งหมดซ้ำๆ ถ้าผู้ใช้ไม่ได้ขอสรุป
+3. ความยาวพอดีอ่านง่ายบนมือถือ: 3–6 บรรทัดสั้นๆ หรือ bullet 3–4 ข้อกระชับ ใช้ **ตัวหนา** เน้นจุดสำคัญได้
+4. ถ้าระบุตัวเลขแคลอรี่มา (เช่น "20 แคล", "100 แคล") ต้องแนะนำของกิน/เครื่องดื่มจริงที่แคลไม่เกินเลขนั้นจริงๆ!
+5. คำนึงถึงบริบทจริงเสมอ:
+   - ถ้าเวลาดึก (${st.isLateNight ? 'ตอนนี้ดึกแล้ว' : 'ปกติ'}) อย่ายุให้กินมื้อใหญ่หรือดันโปรตีนจนเกินแคล บอกวิธีแก้หิว/รักษานอนหลับ และย้ำว่าไปเก็บโปรตีนชดเชยพรุ่งนี้เช้าได้
+   - ถ้าแคลเกินงบแล้ว ให้พูดตรงๆ อย่าโกหกว่าเหลือ 0 kcal!
+   - ถ้ากำลังทำ IF อยู่ ให้แยกชัดว่าตัวไหนไม่หลุด IF (0 kcal ไม่หวาน) vs ตัวไหนทำให้หลุด IF
+   - ถ้าโซเดียมสูง (>= 1800mg) เตือนสั้นๆ ให้เลี่ยงของเค็ม/ดื่มน้ำเพิ่มเฉพาะเวลาที่เกี่ยว
+6. อ้างอิงบริบทจากข้อความก่อนหน้าในแชทได้อย่างต่อเนื่อง ห้ามตอบข้อความเดิมซ้ำกับรอบก่อนหน้า`;
+}
+
+async function askGeminiCoach(userText, priorHistory) {
+    const keysToTry = getGeminiCoachKeys();
+    if (!keysToTry.length || typeof fetch !== 'function') return null;
+
+    const st = analyzeLocalAiState();
+    const systemText = buildGeminiCoachSystemPrompt(st);
+
+    // Build clean multi-turn contents (last 8 messages before this user message)
+    const contents = [];
+    const recent = (Array.isArray(priorHistory) ? priorHistory : []).slice(-8);
+    for (const m of recent) {
+        if (!m || !m.plainText) continue;
+        contents.push({
+            role: m.role === 'user' ? 'user' : 'model',
+            parts: [{ text: String(m.plainText).slice(0, 900) }]
+        });
+    }
+    // Ensure conversation begins with a user role turn for strict Gemini API compatibility
+    while (contents.length && contents[0].role !== 'user') contents.shift();
+    contents.push({ role: 'user', parts: [{ text: String(userText).slice(0, 900) }] });
+
+    const models = ['gemini-3.1-flash-lite', 'gemini-3.6-flash', 'gemini-3.8-flash', 'gemini-2.5-flash-lite'];
+    const payload = {
+        systemInstruction: { parts: [{ text: systemText }] },
+        contents,
+        generationConfig: {
+            temperature: 0.72,
+            maxOutputTokens: 650
+        }
+    };
+
+    for (const apiKey of keysToTry) {
+        for (const model of models) {
+            let timeoutId = null;
+            try {
+                const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+                if (ctrl) timeoutId = setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, 15000);
+                const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload),
+                    signal: ctrl ? ctrl.signal : undefined
+                });
+                if (timeoutId) clearTimeout(timeoutId);
+                if (r.ok) {
+                    const data = await r.json();
+                    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                    if (text && text.trim()) {
+                        if (typeof recordAiUsage === 'function') recordAiUsage('แชทโค้ช AI', true);
+                        return { text: text.trim(), model };
+                    }
+                }
+                if (r.status === 429 && keysToTry.length > 1) break;
+            } catch (e) {
+                if (timeoutId) clearTimeout(timeoutId);
+            }
+        }
+    }
+    return null;
+}
+
+function stripTagsToPlain(html) {
+    return String(html || '')
+        .replace(/<br\s*\/?>/gi, '\n')
+        .replace(/<[^>]+>/g, '')
+        .replace(/&amp;/g, '&')
+        .replace(/&lt;/g, '<')
+        .replace(/&gt;/g, '>')
+        .replace(/&quot;/g, '"')
+        .replace(/&#39;/g, "'")
+        .trim();
+}
+
+function parseRequestedCalories(q) {
+    const m = String(q || '').match(/(\d{1,4})\s*(?:แคลอรี่|แคล|kcal|cal)/i);
+    if (!m) return null;
+    const n = parseInt(m[1], 10);
+    return (n > 0 && n <= 2500) ? n : null;
+}
+
+function answerLocalAiQuestion(questionRaw, opts) {
     const q = String(questionRaw || '').trim().toLowerCase();
     const st = analyzeLocalAiState();
+    const prior = (opts && Array.isArray(opts.history)) ? opts.history : _localAiChatHistory;
+    const lastUserText = [...prior].reverse().find(m => m && m.role === 'user')?.plainText || '';
+    const isOver = st.remCal < 0;
+    const overAbs = Math.abs(st.remCal);
+    const reqCal = parseRequestedCalories(q);
+    const ifNote = st.ifActive
+        ? `ตอนนี้กำลังทำ IF มา ${st.ifElapsedHrs} ชม. อยู่ด้วย — `
+        : '';
 
-    // Intent 1: What to eat / Protein / Calories (Full NEAT + Workout Burn + 3-Macro Intelligence)
-    if (/กิน|อาหาร|มื้อ|โปรตีน|แคล|หิว|เมนู/.test(q)) {
-        const flexLeft = Math.max(0, st.remCal);
-        const strictLeft = Math.max(0, st.strictRemCal);
-        const neatLine = st.extraStepCal > 0
-            ? `• โบนัส NEAT ก้าวเดิน (${st.steps.toLocaleString()} ก้าว • เกิน 7,000 มา ${st.neatExcessSteps.toLocaleString()} ก้าว): <b style="color:#15803d;">+${st.extraStepCal} kcal</b><br>`
-            : `• ก้าวเดินวันนี้ ${st.steps.toLocaleString()} ก้าว (NEAT โบนัส +0 kcal • 0–7,000 ก้าวแรกรวมใน TDEE แล้วไม่นับซ้ำ)<br>`;
-        const burnLine = st.workoutKcalToday > 0
-            ? `• เผาผลาญจากการออกกำลังกายวันนี้: <b style="color:#fa114f;">~${st.workoutKcalToday} kcal</b><br>`
+    // 0. Exact Calorie-Cap Question (e.g., "กินอะไรได้บ้างแค่ 20 แคลเอง", "มีอะไรไม่เกิน 100 แคล")
+    if (reqCal !== null) {
+        const header = isOver
+            ? `ตอนนี้เกินงบมา <b>+${overAbs.toLocaleString()} kcal</b> แล้ว${st.isLateNight ? ` (เวลา ${st.clockText} น.)` : ''} ถ้าขอไม่เกิน <b>${reqCal} kcal</b> ตัวเลือกที่พอช่วยดับหิวได้จริงคือ:`
+            : `จัดให้ครับ! ตัวเลือกที่อยู่ไม่เกิน <b>${reqCal} kcal</b>${st.isLateNight ? ` สำหรับช่วงดึก ${st.clockText} น.` : ''}:`;
+
+        let picks = [];
+        let tip = '';
+
+        if (reqCal <= 25) {
+            picks = [
+                '<b>น้ำเปล่าเย็น / โซดาใส่มะนาว 1 ซีก</b> (0 kcal) — ดื่มช้าๆ 1–2 แก้ว ดับหิวหลอกได้ไวสุด',
+                '<b>ชาคาโมมายล์ / ชาอู่หลง / ชาเขียวไม่หวาน</b> (0 kcal) — อุ่นๆ ช่วยผ่อนคลายก่อนนอนและไม่หลุด IF',
+                '<b>เยลลี่บุกสูตร 0 แคล</b> (0–10 kcal) — มีเนื้อให้เคี้ยวหลอกสมองว่ากินแล้ว',
+                '<b>แตงกวาญี่ปุ่นแช่เย็น 1 ลูก</b> (~15 kcal) หรือ <b>มะเขือเทศราชินี 5 ลูก</b> (~18 kcal) — กรอบ อิ่มท้องเบาๆ'
+            ];
+            tip = st.ifActive
+                ? `💡 <i>${ifNote}ถ้าไม่อยากหลุด IF เลือก 2 ข้อแรก (0 kcal ไม่หวาน) ครับ ส่วนโปรตีนที่ขาด ${st.remPro}g ค่อยไปเก็บชดเชยพรุ่งนี้เช้า ไม่ต้องฝืนยัดคืนนี้ครับ</i>`
+                : `💡 <i>${st.isLateNight ? 'ดึกแล้วแปรงฟัน+ดื่มน้ำอุ่นช่วยให้ความอยากอาหารลดลงเร็วมากครับ ' : ''}โปรตีนที่ขาด ${st.remPro}g ปล่อยข้ามไปเริ่มใหม่พรุ่งนี้เช้าได้ครับ คุมแคลคืนนี้คุ้มกว่า</i>`;
+        } else if (reqCal <= 65) {
+            picks = [
+                '<b>ไข่ขาวต้ม 2–3 ฟอง</b> (~34–51 kcal • โปรตีน 7–11g) — แคลต่ำมาก โปรตีนบริสุทธิ์',
+                '<b>วุ้นเส้น/สาหร่ายอบกรอบซองเล็ก (1 ซอง)</b> (~25–45 kcal) — เลือกสูตรโซเดียมต่ำ',
+                '<b>ฝรั่ง 3–4 ชิ้น หรือแก้วมังกร ~100g</b> (~45–60 kcal) — ไฟเบอร์ช่วยอิ่ม',
+                '<b>น้ำเต้าหู้ไม่หวานครึ่งถุงเล็ก</b> (~55 kcal • โปรตีน ~5g)'
+            ];
+            tip = st.sodium >= 1800
+                ? `⚠️ <i>วันนี้โซเดียมสูงแล้ว (${st.sodium}mg) เลี่ยงสาหร่ายปรุงรส/ซุปเค็ม เลือกไข่ขาวต้มไม่ใส่แม็กกี้หรือผลไม้ไม่หวานดีกว่าครับ</i>`
+                : `💡 <i>${ifNote}ถ้าเลือกกินจะมีแคลเข้าเล็กน้อย แนะนำกินเท่าที่หายหิวแล้วนอนครับ</i>`;
+        } else if (reqCal <= 140) {
+            picks = reqCal <= 105
+                ? [
+                    '<b>ไข่ต้ม 1 ฟอง</b> (~75 kcal • โปรตีน 6g) หรือ <b>ไข่ขาวต้ม 3 ฟอง</b> (~51 kcal • โปรตีน 11g)',
+                    '<b>เวย์โปรตีน ¾ สกู๊ปผสมน้ำเปล่า</b> (~85–90 kcal • โปรตีน ~18g) — คุ้มสุดถ้าอยากเก็บโปรตีน',
+                    '<b>กรีกโยเกิร์ตธรรมชาติไขมันต่ำ ~100g</b> (~75–95 kcal • โปรตีน 9–10g)',
+                    '<b>อกไก่นุ่ม 7-11 (ครึ่งชิ้น ~55g)</b> (~70–85 kcal • โปรตีน ~13g)'
+                  ]
+                : [
+                    '<b>เวย์โปรตีน 1 สกู๊ปผสมน้ำเปล่า</b> (~110–120 kcal • โปรตีน 24g) — คุ้มสุดถ้าอยากเก็บโปรตีนเพิ่ม',
+                    '<b>ไข่ต้ม 1 ฟอง + ไข่ขาว 2 ฟอง</b> (~105 kcal • โปรตีน 13g) — อยู่ท้องกว่าน้ำ',
+                    '<b>กรีกโยเกิร์ตธรรมชาติไขมันต่ำ ~100g</b> (~75–95 kcal • โปรตีน 9–10g)',
+                    '<b>อกไก่นุ่ม 7-11 (1 ชิ้นเล็ก)</b> (~110–130 kcal • โปรตีน 20–24g)'
+                  ];
+            tip = isOver
+                ? `💡 <i>ความเห็นตรงๆ ของโค้ช: แคลตอนนี้เกิน +${overAbs} kcal แล้ว ถ้าไม่หิวจนทนไม่ไหวจริงๆ ดื่มน้ำ/ชา 0 kcal แล้วนอนจะลดเอวไวกว่าครับ แต่ถ้าหิวจริงๆ เลือกข้อด้านบนแค่ 1 อย่างพอ</i>`
+                : `💡 <i>ถ้า ${st.isLateNight ? 'จะกินก่อนนอน ' : ''}เลือกข้อที่โปรตีนสูงและคาร์บต่ำจะไม่ทำให้น้ำตาลพุ่งก่อนหลับครับ</i>`;
+        } else {
+            picks = [
+                '<b>นมโปรตีนสูง RTD สูตรไม่มีน้ำตาล 1 ขวด</b> (~180–200 kcal • โปรตีน 28–30g)',
+                '<b>อกไก่ย่างไม่หนัง 120–150g + แตงกวา</b> (~190–230 kcal • โปรตีน 30–36g)',
+                '<b>ไข่ต้ม 2 ฟอง + ไข่ขาว 2 ฟอง</b> (~180 kcal • โปรตีน 19g)'
+            ];
+            tip = isOver
+                ? `💡 <i>เกินงบอยู่ +${overAbs} kcal แล้ว แนะนำหั่นเหลือครึ่งเดียวหรือเปลี่ยนเป็น 0–20 kcal แทนครับ</i>`
+                : `💡 <i>${st.remCal < reqCal ? `งบจริงเหลือ ${st.remCal} kcal — คุมให้อยู่ในงบจะดีที่สุดครับ` : 'อยู่ในงบสบายๆ เติมโปรตีนปิดวันได้เลยครับ'}</i>`;
+        }
+
+        return `${header}<br>` + picks.map(p => `• ${p}`).join('<br>') + `<br><br>${tip}`;
+    }
+
+    // 1. Late-night / Over-budget Hunger Dilemma (e.g. "ตอนนี้หิว... โปรตีน...")
+    if (/หิว/.test(q) && (isOver || st.isLateNight || /โปรตีน/.test(q))) {
+        const line1 = isOver
+            ? `เข้าใจเลยครับว่าหิว แต่ตอนนี้แคลเกินงบมา <b>+${overAbs.toLocaleString()} kcal</b> แล้ว (กิน ${st.cal.toLocaleString()} / งบรวม ${st.calTarget.toLocaleString()} kcal)${st.isLateNight ? ` และดึกแล้ว (${st.clockText} น.)` : ''}`
+            : `ตอนนี้ ${st.clockText} น. งบยัง${st.calStatusHtml} แต่โปรตีนขาดอยู่ <b>${st.remPro}g</b> ครับ`;
+        const advice = isOver
+            ? `<b>คำแนะนำตรงๆ จากโค้ช:</b><br>`
+              + `• คืนนี้ <b>ไม่ต้องฝืนเติมโปรตีนให้ครบ ${st.remPro}g</b> ครับ เพราะถ้ากินเพิ่ม แคลจะยิ่งบวม (ดึงไขมันลดเอวช้าลง)<br>`
+              + `• <b>ถ้าแค่หิวปาก/หิวเบาๆ:</b> น้ำเย็น, ชาคาโมมายล์ไม่หวาน หรือเยลลี่บุก (0–10 kcal)<br>`
+              + `• <b>ถ้าหิวจนนอนไม่หลับจริงๆ:</b> ไข่ขาวต้ม 2 ฟอง (~34 kcal) หรือเวย์ครึ่งสกู๊ป (~60 kcal) พอครับ แล้วพรุ่งนี้ค่อยอัดโปรตีนตั้งแต่เช้า`
+            : `<b>ทางเลือกที่ดีที่สุดตอนนี้:</b><br>`
+              + `• เลือกโปรตีนลีนสุดๆ ให้พอดีงบที่เหลือ เช่น ไข่ขาวต้ม 2–3 ฟอง (~50 kcal), เวย์ 1 สกู๊ป (~120 kcal), หรืออกไก่นุ่ม (~130 kcal)<br>`
+              + `• ${ifNote ? `${ifNote}ถ้าไม่อยากหลุด IF ดื่มน้ำ/ชาไม่หวานแล้วนอนครับ` : 'กินเสร็จเว้นอย่างน้อย 1–1.5 ชม. ก่อนนอนจะหลับสบายครับ'}`;
+        const naNote = st.sodium >= 1800
+            ? `<br><span style="color:#d97706;">⚠️ โซเดียมสะสม ${st.sodium}mg แล้ว คืนนี้งดของเค็ม/ซุปครับ</span>`
             : '';
-        const budgetChoice = st.extraStepCal > 0
-            ? `• คงเหลือแบบ <b>ลดเอวเข้ม (เก็บ NEAT เป็นกำไร)</b>: <b>${strictLeft.toLocaleString()} kcal</b><br>`
-              + `• คงเหลือแบบ <b>ยืดหยุ่น (รวม NEAT +${st.extraStepCal})</b>: <b style="color:#007aff;">${flexLeft.toLocaleString()} kcal</b>`
-            : `• งบคงเหลือวันนี้: ${st.remCal >= 0 ? `<b>${st.remCal.toLocaleString()} kcal</b>` : `<span style="color:#ff3b30;"><b>เกิน +${Math.abs(st.remCal)} kcal</b></span>`}`;
+        return `${line1}<br><br>${advice}${naNote}`;
+    }
 
-        const macroLine = `• มาโครคงเหลือ: โปรตีนขาด <b>${st.remPro}g</b> • คาร์บ ${st.remCarbs >= 0 ? `เหลือ <b>${st.remCarbs}g</b>` : `<span style="color:#d97706;">เกิน +${Math.abs(st.remCarbs)}g</span>`} • ไขมัน ${st.remFat >= 0 ? `เหลือ <b>${st.remFat}g</b>` : `<span style="color:#d97706;">เกิน +${Math.abs(st.remFat)}g</span>`}`;
-        const warnNotes = [];
-        if (st.sodium >= 1800) warnNotes.push(`โซเดียมสะสม ${st.sodium}mg แล้ว — มื้อถัดไปเลี่ยงน้ำซุป/น้ำจิ้มและดื่มน้ำเพิ่ม`);
-        if (st.sugar >= 25) warnNotes.push(`น้ำตาลสะสม ${st.sugar}g แล้ว — งดเครื่องดื่มหวาน/ผลไม้หวานจัด`);
+    // 2. Follow-up question like "กินอะไรได้บ้าง" / "เมนูอื่น" / "มีอะไรอีก"
+    if (/อะไรได้บ้าง|มีอะไรอีก|เมนูอื่น|แนะนำเพิ่ม/.test(q) && /กิน|หิว|แคล|โปรตีน/.test(lastUserText.toLowerCase())) {
+        if (isOver || st.isLateNight) {
+            return `ถ้าเน้น<b>แคลต่ำสุดๆ ไม่ให้กระทบพุงคืนนี้</b> ลองตามนี้เลยครับ:<br>`
+                + `• <b>0 kcal (ไม่หลุด IF):</b> น้ำแร่เย็น, โซดามะนาว, ชาคาโมมายล์/ชาอู่หลงไม่หวาน<br>`
+                + `• <b>10–20 kcal:</b> เยลลี่บุก 0 แคล, แตงกวาญี่ปุ่น 1 ลูก, มะเขือเทศราชินี 5 ลูก<br>`
+                + `• <b>35–60 kcal:</b> ไข่ขาวต้ม 2 ฟอง (~34 kcal) หรือสาหร่ายจืดไม่ทอด 1 ซองเล็ก<br><br>`
+                + `<i>*ถ้ากินอะไรเพิ่มคืนนี้ แนะนำดื่มน้ำตาม 1 แก้วแล้วแปรงฟัน จะช่วยตัดความอยากได้ดีมากครับ</i>`;
+        }
+    }
 
-        let mealIdeas = [];
+    // 3. Dedicated NEAT / Steps / Calorie Burn Explanation
+    if (/neat|ก้าว|เดิน|เผาผลาญ/.test(q)) {
+        return `<b>สรุป NEAT & การเผาผลาญวันนี้:</b><br>`
+            + `• ก้าวเดินสะสม: <b>${st.steps.toLocaleString()} / ${st.stepTarget.toLocaleString()} ก้าว</b><br>`
+            + `• โบนัส NEAT (เกิน 7,000 ก้าว × 35 kcal/1,000): <b style="color:#15803d;">+${st.extraStepCal} kcal</b><br>`
+            + `• เผาผลาญเวท/คาร์ดิโอวันนี้: <b style="color:#fa114f;">~${st.workoutKcalToday} kcal</b><br>`
+            + `• งบรวมวันนี้: <b>${st.baseCalTarget.toLocaleString()} + ${st.extraStepCal} = ${st.calTarget.toLocaleString()} kcal</b> (${st.calStatusHtml})<br><br>`
+            + `${st.extraStepCal > 0 ? `ถ้าไม่หิวจริงๆ แนะนำเก็บโบนัส +${st.extraStepCal} kcal เป็นกำไรลดไขมันครับ` : `เดินเพิ่มอีก ${Math.max(0, 7000 - st.steps).toLocaleString()} ก้าวจะเริ่มสะสมโบนัส NEAT ครับ`}`;
+    }
+
+    // 4. What to eat / Protein / Calories (concise, honest over-budget handling)
+    if (/กิน|อาหาร|มื้อ|โปรตีน|แคล|หิว|เมนู/.test(q)) {
+        if (isOver) {
+            return `วันนี้แคลเกินงบแล้วครับ (กิน <b>${st.cal.toLocaleString()}</b> / งบรวม ${st.calTarget.toLocaleString()} kcal → ${st.calStatusHtml})<br>`
+                + `• โบนัส NEAT จากการเดิน (${st.steps.toLocaleString()} ก้าว): <b>+${st.extraStepCal} kcal</b><br>`
+                + `• โปรตีนขาด <b>${st.remPro}g</b> • คาร์บ${st.remCarbs >= 0 ? `เหลือ ${st.remCarbs}g` : `เกิน +${Math.abs(st.remCarbs)}g`} • ไขมัน${st.remFat >= 0 ? `เหลือ ${st.remFat}g` : `เกิน +${Math.abs(st.remFat)}g`}<br><br>`
+                + `<b>ทางออกที่ดีที่สุด:</b><br>`
+                + `• ไม่แนะนำกินมื้อเพิ่มแล้วครับ ดื่มน้ำ/ชาไม่หวาน 0 kcal เพื่อจบวัน<br>`
+                + `• ถ้าหิวจริงๆ เลือก <b>ไข่ขาวต้ม 2 ฟอง (~34 kcal)</b> หรือ <b>เยลลี่บุก 0–10 kcal</b> พอครับ<br>`
+                + (st.sodium >= 1800 ? `⚠️ <i>โซเดียมสะสม ${st.sodium}mg แล้ว เลี่ยงเค็มและดื่มน้ำเพิ่มนะครับ</i>` : `• พรุ่งนี้กลับมาโฟกัสโปรตีนตั้งแต่เช้าให้ไวขึ้นครับ`);
+        }
+
+        const flexLeft = st.remCal;
+        const strictLeft = Math.max(0, st.strictRemCal);
         const lowCarbLeft = st.remCarbs < 25;
+        let mealIdeas = [];
         if (st.remPro >= 35 && flexLeft >= 320) {
             mealIdeas = lowCarbLeft
                 ? [
-                    'อกไก่ย่างไม่หนัง 200g + ผักต้ม/สลัดน้ำใส (~280 kcal • โปรตีน 46g • คาร์บต่ำมาก)',
-                    'ปลากะพงนึ่งมะนาว + ไข่ขาวต้ม 3 ฟอง (~290 kcal • โปรตีน 44g • ไขมันต่ำ)',
-                    'เกาเหลาไก่ฉีก/หมูชิ้นไม่เจียวกระเทียม + ไข่ต้ม 2 ฟอง (~310 kcal • โปรตีน 40g)'
+                    'อกไก่ย่างไม่หนัง 200g + ผักต้ม (~280 kcal • P46g • คาร์บต่ำมาก)',
+                    'ปลากะพงนึ่งมะนาว + ไข่ขาวต้ม 3 ฟอง (~290 kcal • P44g)',
+                    'เกาเหลาไก่ฉีก/หมูชิ้นไม่เจียวกระเทียม + ไข่ต้ม 2 ฟอง (~310 kcal • P40g)'
                   ]
                 : [
-                    'อกไก่ย่าง 150–200g + ข้าวสวยครึ่งทัพพี + ผักต้ม (~380 kcal • โปรตีน 42g • คาร์บสะอาด)',
-                    'ข้าวหน้าปลาดอลลี่/แซลมอนย่างเกลือ + ไข่ลวก (~410 kcal • โปรตีน 38g • โอเมก้า 3)',
-                    'เกาเหลาหมูชิ้นไม่มัน + ข้าวไรซ์เบอร์รี่ 1 ทัพพี (~390 kcal • โปรตีน 36g)'
+                    'อกไก่ย่าง 150–200g + ข้าวครึ่งทัพพี + ผักต้ม (~380 kcal • P42g)',
+                    'ข้าวหน้าปลาดอลลี่/แซลมอนย่าง + ไข่ลวก (~410 kcal • P38g)',
+                    'เกาเหลาหมูชิ้นไม่มัน + ข้าวไรซ์เบอร์รี่ 1 ทัพพี (~390 kcal • P36g)'
                   ];
-        } else if (st.remPro >= 18) {
+        } else if (st.remPro >= 18 && flexLeft >= 120) {
             mealIdeas = [
-                'นมโปรตีนสูง RTD สูตรไม่มีน้ำตาล 1 ขวด (~190 kcal • โปรตีน 28–30g)',
-                'เวย์โปรตีน 1 สกู๊ปผสมน้ำเปล่า (~120 kcal • โปรตีน 24g • คาร์บ/ไขมันต่ำมาก)',
-                'อกไก่นุ่ม 7-11 (1 ชิ้น) หรือไข่ต้ม 2 ฟอง (~140 kcal • โปรตีน 22g)'
+                'เวย์โปรตีน 1 สกู๊ปผสมน้ำเปล่า (~120 kcal • P24g)',
+                'นมโปรตีนสูง RTD ไม่มีน้ำตาล (~190 kcal • P28–30g)',
+                'อกไก่นุ่ม 7-11 หรือไข่ต้ม 2 ฟอง (~140 kcal • P22g)'
             ];
         } else {
             mealIdeas = [
-                'โปรตีนวันนี้เกือบครบ/ครบเป้าแล้ว! ถ้าหิวเบาๆ เลือกฝรั่ง แตงกวา หรือโยเกิร์ตกรีกไขมันต่ำ',
-                'ดื่มน้ำเปล่าหรือชาอู่หลงไม่หวาน 1 แก้ว แล้วเตรียมเริ่ม IF ปิดวันสวยๆ ครับ'
+                'ไข่ขาวต้ม 2 ฟอง (~34 kcal • P7g) ถ้าอยากเบาๆ',
+                'แตงกวาแช่เย็น / ฝรั่ง / เยลลี่บุก 0 แคล หรือชาอู่หลงไม่หวาน'
             ];
         }
 
-        const neatAdvice = st.extraStepCal > 0
-            ? `<br><i>*ทิปโค้ช: ช่วงลดเอวสงกรานต์ ถ้าไม่หิวจริงๆ แนะนำยึดงบเข้ม (${strictLeft.toLocaleString()} kcal) แล้วเก็บโบนัส NEAT +${st.extraStepCal} kcal เป็นกำไรเผาไขมันฟรีๆ ครับ</i>`
-            : '';
+        const budgetLine = st.extraStepCal > 0
+            ? `งบเข้มเหลือ <b>${strictLeft.toLocaleString()} kcal</b> • รวมโบนัส NEAT (+${st.extraStepCal}) เหลือ <b style="color:#007aff;">${flexLeft.toLocaleString()} kcal</b>`
+            : `งบคงเหลือ ${st.calStatusHtml}`;
 
-        return `<b>วิเคราะห์พลังงาน & NEAT วันนี้:</b><br>`
-            + `• ทานไปแล้ว <b>${st.cal.toLocaleString()}</b> / งบหลัก ${st.baseCalTarget.toLocaleString()} kcal<br>`
-            + neatLine + burnLine + budgetChoice + `<br>` + macroLine
-            + (warnNotes.length ? `<br><span style="color:#d97706;">⚠️ ${warnNotes.join(' • ')}</span>` : '')
-            + `<br><br><b>เมนูที่โค้ชคัดให้ตรงสัดส่วนตอนนี้:</b><br>`
-            + mealIdeas.map(m => `• ${m}`).join('<br>') + neatAdvice;
+        return `${budgetLine} | โปรตีนขาด <b>${st.remPro}g</b> | คาร์บ${st.remCarbs >= 0 ? `เหลือ ${st.remCarbs}g` : `เกิน +${Math.abs(st.remCarbs)}g`}<br><br>`
+            + `<b>เมนูที่แนะนำตอนนี้:</b><br>`
+            + mealIdeas.map(m => `• ${m}`).join('<br>')
+            + (st.sodium >= 1800 ? `<br><span style="color:#d97706;">⚠️ โซเดียมสะสม ${st.sodium}mg แล้ว — เลี่ยงน้ำซุป/น้ำจิ้มนะครับ</span>` : '');
     }
 
-    // Intent 1.5: Dedicated NEAT / Steps / Calorie Burn Explanation
-    if (/neat|ก้าว|เดิน|เผาผลาญ/.test(q)) {
-        return `<b>วิเคราะห์ NEAT & การเผาผลาญวันนี้:</b><br>`
-            + `• ก้าวเดินสะสม: <b>${st.steps.toLocaleString()} / ${st.stepTarget.toLocaleString()} ก้าว</b><br>`
-            + `• โบนัส NEAT (คิดเฉพาะส่วนที่เกิน 7,000 ก้าว × 35 kcal/1,000 ก้าว ไม่นับซ้ำกับ TDEE): <b style="color:#15803d;">+${st.extraStepCal} kcal</b><br>`
-            + `• เผาผลาญจากเวท/คาร์ดิโอวันนี้: <b style="color:#fa114f;">~${st.workoutKcalToday} kcal</b><br>`
-            + `• งบอาหารรวมวันนี้: <b>${st.baseCalTarget.toLocaleString()} + ${st.extraStepCal} = ${st.calTarget.toLocaleString()} kcal</b><br><br>`
-            + `<b>คำแนะนำโค้ช:</b> ${st.extraStepCal > 0 ? `วันนี้คุณเดินได้ยอดเยี่ยม! เก็บโบนัส +${st.extraStepCal} kcal ไว้เป็นกำไรลดพุง หรือกินคืนได้ไม่เกินครึ่งหนึ่ง (~${Math.round(st.extraStepCal / 2)} kcal) ถ้าหิวจริงๆ ครับ` : `เดินเพิ่มอีก ${Math.max(0, 7000 - st.steps).toLocaleString()} ก้าวจะเริ่มสะสมโบนัส NEAT เผาไขมันเพิ่มฟรีๆ ครับ`}`;
-    }
-
-    // Intent 2: Weight gain / Plateau / Water retention
+    // 5. Weight gain / Plateau / Water retention
     if (/น้ำหนัก|ขึ้น|ค้าง|พุง|บวม|ลดช้า|ไม่ลง/.test(q)) {
         const trendTxt = st.weeklyLossRate < -0.15
-            ? `แนวโน้ม 14 วันล่าสุดกำลัง <b>ลดลง ${Math.abs(st.weeklyLossRate)} กก./สัปดาห์</b> (อยู่ในเกณฑ์เผาผลาญไขมันที่ดีมาก!)`
+            ? `แนวโน้ม 14 วันกำลัง <b>ลดลง ${Math.abs(st.weeklyLossRate)} กก./สัปดาห์</b> (มาถูกทางแล้วครับ!)`
             : (st.weeklyLossRate > 0.15
-                ? `แนวโน้ม 14 วันล่าสุดขยับขึ้น <b>+${st.weeklyLossRate} กก./สัปดาห์</b>`
-                : `แนวโน้ม 14 วันล่าสุดค่อนข้างนิ่ง (<b>${st.weeklyLossRate} กก./สัปดาห์</b>)`);
+                ? `แนวโน้ม 14 วันขยับขึ้น <b>+${st.weeklyLossRate} กก./สัปดาห์</b>`
+                : `แนวโน้ม 14 วันค่อนข้างนิ่ง (<b>${st.weeklyLossRate} กก./สัปดาห์</b>)`);
 
         const waterNote = st.waterRetentionSuspected
-            ? `ตรวจพบว่าน้ำหนักวันนี้เด้งขึ้น <b>+${st.dayDeltaW} กก.</b> ซึ่งมักเป็น <b>น้ำบวมจากโซเดียม/ไกลโคเจน</b> (เมื่อวานโซเดียม ${st.ySodium}mg) ไม่ใช่ไขมันขึ้นจริงครับ`
-            : `น้ำหนักล่าสุด <b>${st.latestW.toFixed(1)} กก.</b> เทียบค่าเฉลี่ย 7 วัน (<b>${st.avg7W.toFixed(1)} กก.</b>) ต่างกัน ${st.diffFromAvg7 >= 0 ? '+' : ''}${st.diffFromAvg7} กก.`;
+            ? `น้ำหนักเด้ง <b>+${st.dayDeltaW} กก.</b> น่าจะเป็น <b>น้ำบวมจากโซเดียม/ไกลโคเจน</b> (เมื่อวานโซเดียม ${st.ySodium}mg) ไม่ใช่ไขมันขึ้นจริงครับ`
+            : `ล่าสุด <b>${st.latestW.toFixed(1)} กก.</b> vs ค่าเฉลี่ย 7 วัน <b>${st.avg7W.toFixed(1)} กก.</b> (${st.diffFromAvg7 >= 0 ? '+' : ''}${st.diffFromAvg7} กก.)`;
 
-        return `<b>วิเคราะห์น้ำหนัก & แนวโน้มจริง:</b><br>`
-            + `• ${waterNote}<br>`
-            + `• ${trendTxt}<br><br>`
-            + `<b>วิธีแก้ทันทีจากโค้ช:</b><br>`
-            + `• ดื่มน้ำให้ครบ <b>${(st.waterTarget / 1000).toFixed(1)} ลิตร</b> (ตอนนี้ได้ ${st.waterPct}%) เพื่อไล่น้ำบวม<br>`
-            + `• ยึดค่าเฉลี่ย 7 วันเป็นหลัก อย่าเพิ่งเครียดกับตัวเลขรายวันครับ`;
+        return `• ${waterNote}<br>• ${trendTxt}<br><br><b>แก้ทันที:</b> ดื่มน้ำให้ครบ <b>${(st.waterTarget / 1000).toFixed(1)} ลิตร</b> (ตอนนี้ ${st.waterPct}%) แล้วดูค่าเฉลี่ย 7 วันเป็นหลักครับ`;
     }
 
-    // Intent 3: Fatigue / Pain / Should I workout today?
+    // 6. Fatigue / Pain / Should I workout today?
     if (/ล้า|เหนื่อย|ปวดหลัง|ซ้อม|ออกกำลัง|ขี้เกียจ|พัก/.test(q)) {
         if (st.workedOutToday) {
-            return `วันนี้คุณออกกำลังกายเรียบร้อยแล้วครับ! 🎉 (Streak <b>${st.streak} วัน</b>) พักฟื้นกล้ามเนื้อ เติมโปรตีนให้ครบ <b>${st.proTarget}g</b> และนอนให้พอได้เลย`;
+            return `วันนี้ซ้อมครบแล้วครับ! 🎉 (Streak <b>${st.streak} วัน</b>) พักฟื้นให้เต็มที่และนอนให้พอได้เลยครับ`;
         }
         if (st.latestPain >= 3 || st.latestHrv < 58) {
-            return `<b>โค้ชเช็กสัญญาณร่างกายให้แล้ว:</b> HRV <b>${st.latestHrv} ms</b> • ปวดหลัง <b>${st.latestPain}/10</b> (ความพร้อม ${st.readiness}/100)<br><br>`
-                + `• วันนี้ <b>ไม่ต้องฝืนเล่นหนักครับ</b> แนะนำสลับเป็น <b>Quick Win 10 นาที</b> หรือยืดเหยียดคลายหลัง (Back-Safe) แทน<br>`
-                + `• หรือใช้สิทธิ์วันพักผ่อนผัน (เหลือ <b>${st.graceLeft}/1 วัน</b> สัปดาห์นี้) โดยที่ Streak ${st.streak} วันไม่ขาดครับ`;
+            return `<b>HRV ${st.latestHrv}ms • ปวดหลัง ${st.latestPain}/10</b> (พร้อม ${st.readiness}/100) — วันนี้ <b>อย่าฝืนหนักครับ</b><br>• สลับเป็น <b>Quick Win 10 นาที</b> ยืดเหยียดคลายหลัง หรือใช้สิทธิ์วันพักผ่อนผัน (เหลือ <b>${st.graceLeft}/1</b>) Streak ไม่ขาดครับ`;
         }
-        return `<b>ความพร้อมร่างกายวันนี้ ${st.readiness}/100</b> (HRV ${st.latestHrv} ms • ปวดหลัง ${st.latestPain}/10) — ร่างกายพร้อมฝึกครับ!<br><br>`
-            + `• ถ้ามีพลัง: ลุยตารางหลักวันนี้ได้เลย<br>`
-            + `• ถ้างานยุ่งหรือใจยังไม่อยากเริ่ม: กด <b>Quick Win 10 นาที</b> หรือ <b>Fat-Burn 10 นาที</b> เพื่อรักษา Streak <b>${st.streak} วัน</b> ไว้ครับ แค่เริ่ม 5 นาทีแรกเดี๋ยวไฟมาเอง!`;
+        return `ความพร้อม <b>${st.readiness}/100</b> (HRV ${st.latestHrv}ms • ปวดหลัง ${st.latestPain}/10) — ลุยได้เลยครับ!<br>• ถ้ายุ่ง/ขี้เกียจ กด <b>Quick Win 10 นาที</b> เริ่มแค่ 5 นาทีแรกเดี๋ยวเครื่องติดเองครับ (Streak <b>${st.streak} วัน</b>)`;
     }
 
-    // Intent 4: 14-Day Trend & Prediction
+    // 7. 14-Day Trend & Prediction
     if (/สรุป|แนวโน้ม|14|คาดการณ์|สงกรานต์|เป้า/.test(q)) {
         const kgToGo = Math.max(0, +(st.latestW - st.targetWeight).toFixed(1));
         const estWeeks = st.weeklyLossRate < -0.1 ? Math.ceil(kgToGo / Math.abs(st.weeklyLossRate)) : Math.ceil(kgToGo / 0.45);
-        return `<b>รายงานสรุปแนวโน้ม 14 วัน (Local AI Analytics):</b><br>`
-            + `• น้ำหนักปัจจุบัน <b>${st.latestW.toFixed(1)} กก.</b> (เฉลี่ย 7 วัน: ${st.avg7W.toFixed(1)} กก.) → เป้าหมาย <b>${st.targetWeight.toFixed(1)} กก.</b> (เหลืออีก ${kgToGo} กก.)<br>`
-            + `• ความเร็วลดน้ำหนัก: <b>${st.weeklyLossRate} กก./สัปดาห์</b> (คาดว่าถึงเป้าใน ~<b>${estWeeks} สัปดาห์</b>)<br>`
-            + `• วินัยการฝึก 14 วันล่าสุด: <b>${st.sess14Days} วัน</b> • Streak ปัจจุบัน <b>${st.streak} วัน</b><br>`
-            + (st.mission ? `• คอร์สปัจจุบัน: <b>${st.mission.title}</b> (สัปดาห์ ${st.mission.curW}/${st.mission.weeks} • เหลือ ${st.mission.daysLeft} วัน)` : '');
+        return `<b>สรุปแนวโน้ม 14 วัน:</b><br>`
+            + `• น้ำหนัก <b>${st.latestW.toFixed(1)} กก.</b> (เฉลี่ย 7 วัน ${st.avg7W.toFixed(1)}) → เป้า <b>${st.targetWeight.toFixed(1)} กก.</b> (เหลือ ${kgToGo} กก.)<br>`
+            + `• ความเร็ว: <b>${st.weeklyLossRate} กก./สัปดาห์</b> (~<b>${estWeeks} สัปดาห์</b>ถึงเป้า)<br>`
+            + `• วินัยฝึก 14 วัน: <b>${st.sess14Days} วัน</b> • Streak <b>${st.streak} วัน</b>`
+            + (st.mission ? `<br>• คอร์ส: <b>${st.mission.title}</b> (สัปดาห์ ${st.mission.curW}/${st.mission.weeks})` : '');
     }
 
-    // Intent 5: Next Course / V-Taper / Trainer Recommendation
+    // 8. Next Course / V-Taper / Trainer Recommendation
     if (/คอร์ส|โปรแกรม|v-taper|นายแบบ|กล้าม|ต่อยอด/.test(q)) {
         const evalRes = typeof evaluateTrainerRecommendation === 'function' ? evaluateTrainerRecommendation() : null;
         if (evalRes && evalRes.topRecommendations && evalRes.topRecommendations.length) {
             const top = evalRes.topRecommendations[0];
-            return `<b>ผลวิเคราะห์คอร์สที่เหมาะกับคุณที่สุดตอนนี้:</b><br>`
-                + `• อันดับ 1: <b>${top.title}</b> (${top.matchPct}% Match)<br>`
-                + `• เหตุผล: ${top.reason}<br><br>`
-                + `<button type="button" onclick="openProCourseSelectorModal()" style="padding:7px 12px; border-radius:10px; border:none; background:#111827; color:#fff; font-size:12px; font-weight:800; cursor:pointer;">เปิดดูทั้ง ${PRO_COURSES.length} คอร์ส ›</button>`;
+            return `คอร์สที่เหมาะกับคุณสุดตอนนี้: <b>${top.title}</b> (${top.matchPct}% Match)<br>• ${top.reason}<br><br><button type="button" onclick="openProCourseSelectorModal()" style="padding:7px 12px; border-radius:10px; border:none; background:#111827; color:#fff; font-size:12px; font-weight:800; cursor:pointer;">เปิดดูทั้ง ${PRO_COURSES.length} คอร์ส ›</button>`;
         }
     }
 
-    // Intent 6: Water / IF / Supplements
+    // 9. Water / IF / Supplements
     if (/น้ำ|if|อดอาหาร|วิตามิน|อาหารเสริม/.test(q)) {
-        return `<b>เช็กสถานะน้ำดื่ม & IF วันนี้:</b><br>`
-            + `• น้ำดื่ม: <b>${st.water.toLocaleString()} / ${st.waterTarget.toLocaleString()} ml</b> (${st.waterPct}%)<br>`
-            + `• การอดอาหาร (IF): ${st.ifActive ? `กำลังอดมาแล้ว <b>${st.ifElapsedHrs} ชม.</b>` : 'ยังไม่เริ่มจับเวลา IF คืนนี้'}<br>`
-            + `• ก้าวเดินวันนี้: <b>${st.steps.toLocaleString()} / ${st.stepTarget.toLocaleString()} ก้าว</b>`;
+        return `• น้ำดื่ม: <b>${st.water.toLocaleString()} / ${st.waterTarget.toLocaleString()} ml</b> (${st.waterPct}%)<br>`
+            + `• IF: ${st.ifActive ? `กำลังอดมาแล้ว <b>${st.ifElapsedHrs} ชม.</b>` : 'ยังไม่เริ่มจับเวลา IF คืนนี้'}<br>`
+            + `• ก้าวเดิน: <b>${st.steps.toLocaleString()} / ${st.stepTarget.toLocaleString()} ก้าว</b>`;
     }
 
-    // Default Comprehensive Daily Coach Briefing
-    return `<b>สรุปสถานะวันนี้จาก Local AI Coach:</b><br>`
-        + `• ความพร้อมร่างกาย: <b>${st.readiness}/100</b> • ${st.headline}<br>`
-        + `• แคลอรี่คงเหลือ: <b>${Math.max(0, st.remCal).toLocaleString()} kcal</b> • โปรตีนขาดอีก <b>${st.remPro}g</b> • น้ำดื่ม <b>${st.waterPct}%</b><br>`
-        + `• ลองพิมพ์ถามเฉพาะเรื่อง เช่น <i>"วันนี้ควรกินอะไรเพิ่ม?"</i>, <i>"ทำไมน้ำหนักขึ้น?"</i>, หรือ <i>"ล้ามากซ้อมดีไหม?"</i> ได้เลยครับ!`;
+    // Default Concise Coach Response (with hint to enable Gemini key for open-ended questions)
+    const hasGemini = getGeminiCoachKeys().length > 0;
+    return `ตอนนี้ ${st.clockText} น. • พร้อม <b>${st.readiness}/100</b> • ${st.calStatusHtml} • โปรตีนขาด <b>${st.remPro}g</b> • น้ำ <b>${st.waterPct}%</b><br><br>`
+        + `ถามเฉพาะเจาะจงได้เลยครับ เช่น <i>"มีของกินไม่เกิน 20 แคลไหม?"</i>, <i>"ทำไมน้ำหนักขึ้น?"</i> หรือ <i>"ล้ามากซ้อมดีไหม?"</i>`
+        + (!hasGemini ? `<br><span style="color:#6b7280; font-size:11.5px;">💡 <i>ใส่ Gemini API Key ในเมนูตั้งค่า เพื่อคุยถาม-ตอบอิสระแบบโค้ช AI เต็มตัวได้เลยครับ</i></span>` : '');
+}
+
+function renderLocalAiMessagesHtml() {
+    return _localAiChatHistory.slice(-14).map(m => {
+        if (m.role === 'user') {
+            return `<div style="display:flex; justify-content:flex-end; margin-bottom:8px;">
+                <div style="max-width:86%; padding:9px 12px; border-radius:16px 16px 4px 16px; background:#111827; color:#ffffff; font-size:12.5px; line-height:1.48; word-break:break-word;">
+                    ${m.html}
+                </div>
+            </div>`;
+        }
+        const badge = m.source === 'gemini'
+            ? `<span style="display:inline-flex; align-items:center; gap:3px; font-size:9.5px; font-weight:800; color:#007aff; background:rgba(0,122,255,0.1); padding:1px 6px; border-radius:99px; margin-bottom:4px;">✦ Gemini AI</span>`
+            : (m.source === 'typing'
+                ? ''
+                : `<span style="display:inline-block; font-size:9.5px; font-weight:700; color:#6b7280; background:#e5e7eb; padding:1px 6px; border-radius:99px; margin-bottom:4px;">Local AI</span>`);
+        return `<div style="display:flex; justify-content:flex-start; margin-bottom:9px;">
+            <div style="max-width:90%; padding:10px 12px; border-radius:16px 16px 16px 4px; background:#f3f4f6; color:#111827; font-size:12.5px; line-height:1.52; word-break:break-word;">
+                ${badge ? `<div>${badge}</div>` : ''}${m.html}
+            </div>
+        </div>`;
+    }).join('');
+}
+
+function refreshLocalAiChatBox() {
+    const box = document.getElementById('localAiChatBox');
+    if (box) {
+        box.innerHTML = renderLocalAiMessagesHtml();
+        box.scrollTop = box.scrollHeight;
+    }
+    updateLocalAiModalTelemetry();
+}
+
+function clearLocalAiChat() {
+    _localAiChatHistory = [];
+    const st = analyzeLocalAiState();
+    const hasGemini = getGeminiCoachKeys().length > 0;
+    _localAiChatHistory.push({
+        role: 'ai',
+        source: hasGemini ? 'gemini' : 'local',
+        plainText: `เริ่มบทสนทนาใหม่แล้วครับ! ความพร้อม ${st.readiness}/100 (${st.calStatusText}) มีอะไรถามโค้ชได้เลย`,
+        html: `เริ่มบทสนทนาใหม่แล้วครับ! พร้อม <b>${st.readiness}/100</b> • ${st.calStatusHtml} • มีอะไรอยากปรึกษาโค้ชตอนนี้ พิมพ์มาได้เลยครับ`
+    });
+    refreshLocalAiChatBox();
 }
 
 function openLocalAiCoachModal(initialQuestion) {
     const st = analyzeLocalAiState();
+    const hasGemini = getGeminiCoachKeys().length > 0;
     if (_localAiChatHistory.length === 0) {
         _localAiChatHistory.push({
             role: 'ai',
-            html: `สวัสดีครับ! ผมคือ <b>Local AI โค้ชส่วนตัว</b> (ทำงานในเครื่อง 100% ไม่ง้อเน็ต)<br>• ความพร้อมวันนี้ <b>${st.readiness}/100</b> — ${st.headline}<br>• มีอะไรอยากให้ช่วยวิเคราะห์จากข้อมูลจริงของคุณ ถามได้เลยครับ!`
+            source: hasGemini ? 'gemini' : 'local',
+            plainText: `สวัสดีครับ! พร้อม ${st.readiness}/100 • ${st.calStatusText} • โปรตีนขาด ${st.remPro}g มีอะไรถามโค้ชได้เลยครับ`,
+            html: hasGemini
+                ? `สวัสดีครับ! เชื่อมต่อ <b>Gemini AI โค้ชส่วนตัว</b> พร้อมข้อมูลจริงของคุณแล้ว<br>• พร้อม <b>${st.readiness}/100</b> • ${st.calStatusHtml} • โปรตีนขาด <b>${st.remPro}g</b><br>• ถามต่อเนื่องได้เลยเหมือนคุยกับเทรนเนอร์จริงครับ!`
+                : `สวัสดีครับ! ผมคือ <b>Smart Local AI โค้ชส่วนตัว</b><br>• พร้อม <b>${st.readiness}/100</b> • ${st.calStatusHtml} • โปรตีนขาด <b>${st.remPro}g</b><br>• ถามตรงๆ ได้เลย เช่น <i>"มีอะไรกินไม่เกิน 20 แคลไหม"</i> หรือเชื่อม Gemini Key ในตั้งค่าเพื่อคุยอิสระได้เต็มตัวครับ`
         });
-    }
-    if (initialQuestion) {
-        _localAiChatHistory.push({ role: 'user', html: initialQuestion });
-        _localAiChatHistory.push({ role: 'ai', html: answerLocalAiQuestion(initialQuestion) });
     }
 
     const quickQs = [
         'วันนี้ควรกินอะไรเพิ่ม?',
+        'หิวมาก มีอะไรไม่เกิน 50 แคลไหม?',
         'เช็กยอด NEAT & เผาผลาญวันนี้',
         'ทำไมน้ำหนักขึ้น?',
         'ล้ามากซ้อมดีไหม?',
-        'สรุปแนวโน้ม 14 วัน',
-        'แนะนำคอร์สที่เหมาะกับฉัน'
+        'สรุปแนวโน้ม 14 วัน'
     ];
 
-    const renderMessages = () => _localAiChatHistory.slice(-10).map(m => `
-        <div style="display:flex; justify-content:${m.role === 'user' ? 'flex-end' : 'flex-start'}; margin-bottom:8px;">
-            <div style="max-width:88%; padding:10px 12px; border-radius:${m.role === 'user' ? '16px 16px 4px 16px' : '16px 16px 16px 4px'}; background:${m.role === 'user' ? '#111827' : '#f3f4f6'}; color:${m.role === 'user' ? '#ffffff' : '#111827'}; font-size:12.5px; line-height:1.5;">
-                ${m.html}
-            </div>
-        </div>
-    `).join('');
+    const calPart = st.remCal >= 0
+        ? `เหลือ ${st.remCal.toLocaleString()} kcal`
+        : `<span style="color:#dc2626;">เกิน +${Math.abs(st.remCal).toLocaleString()} kcal</span>`;
 
     const html = `
         <div style="text-align:left; font-size:13px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; padding:8px 10px; background:#f8fafc; border-radius:12px;">
-                <span id="localAiModalTelemetry" style="font-size:11px; font-weight:800; color:#374151;">ความพร้อม ${st.readiness}/100 • เหลือ ${Math.max(0, st.remCal)} kcal • โปรตีนขาด ${st.remPro}g</span>
-                <button type="button" onclick="openLocalAiNotifSettingsModal()" style="border:none; background:#e5e7eb; color:#111827; font-size:10.5px; font-weight:800; padding:4px 8px; border-radius:99px; cursor:pointer;">ตั้งแจ้งเตือน</button>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px; padding:7px 9px; background:#f8fafc; border-radius:12px;">
+                <span id="localAiModalTelemetry" style="font-size:11px; font-weight:800; color:#374151; line-height:1.3;">พร้อม ${st.readiness}/100 • ${calPart} • โปรตีนขาด ${st.remPro}g</span>
+                <div style="display:flex; align-items:center; gap:5px; flex-shrink:0;">
+                    <button type="button" onclick="clearLocalAiChat()" style="border:none; background:#e5e7eb; color:#374151; font-size:10px; font-weight:800; padding:4px 7px; border-radius:99px; cursor:pointer;" title="ล้างแชท">ล้าง</button>
+                    <button type="button" onclick="openLocalAiNotifSettingsModal()" style="border:none; background:#e5e7eb; color:#111827; font-size:10px; font-weight:800; padding:4px 7px; border-radius:99px; cursor:pointer;">แจ้งเตือน</button>
+                    <button type="button" onclick="fcClose(true)" style="width:24px; height:24px; border:none; background:#111827; color:#ffffff; font-size:14px; font-weight:800; line-height:1; border-radius:99px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;" title="ปิด">×</button>
+                </div>
             </div>
 
-            <div id="localAiChatBox" style="max-height:42vh; overflow-y:auto; padding:4px 2px 8px; margin-bottom:8px;">
-                ${renderMessages()}
+            <div id="localAiChatBox" style="max-height:58vh; min-height:220px; overflow-y:auto; padding:4px 2px 8px; margin-bottom:8px;">
+                ${renderLocalAiMessagesHtml()}
             </div>
 
-            <div style="display:flex; gap:6px; overflow-x:auto; padding-bottom:8px;">
+            <div style="display:flex; gap:6px; overflow-x:auto; padding-bottom:8px; scrollbar-width:none;">
                 ${quickQs.map(q => `
-                    <button type="button" onclick="sendLocalAiChat('${q}')" style="flex:0 0 auto; padding:6px 10px; border-radius:99px; border:1px solid #e5e7eb; background:#ffffff; color:#111827; font-size:11px; font-weight:700; cursor:pointer;">
-                        ${q}
+                    <button type="button" onclick="sendLocalAiChat('${escapeCoachHtml(q)}')" style="flex:0 0 auto; padding:6px 10px; border-radius:99px; border:1px solid #e5e7eb; background:#ffffff; color:#111827; font-size:11px; font-weight:700; cursor:pointer; white-space:nowrap;">
+                        ${escapeCoachHtml(q)}
                     </button>
                 `).join('')}
             </div>
 
             <div style="display:flex; gap:6px; align-items:center;">
-                <input id="localAiChatInput" type="text" placeholder="พิมพ์ถามโค้ช เช่น กินอะไรดี, ปวดหลังซ้อมไหม..." onkeydown="if(event.key==='Enter'){sendLocalAiChat();}" style="flex:1; padding:10px 12px; border-radius:12px; border:1px solid #d1d5db; font-size:13px; color:#111827; background:#f9fafb; outline:none;">
-                <button type="button" onclick="sendLocalAiChat()" style="padding:10px 14px; border-radius:12px; border:none; background:#111827; color:#ffffff; font-size:12.5px; font-weight:800; cursor:pointer;">ส่ง</button>
+                <input id="localAiChatInput" type="text" placeholder="พิมพ์ถามโค้ชแบบคุยจริงได้เลย..." onkeydown="if(event.key==='Enter'){sendLocalAiChat();}" style="flex:1; padding:10px 12px; border-radius:12px; border:1px solid #d1d5db; font-size:13px; color:#111827; background:#f9fafb; outline:none;">
+                <button id="localAiSendBtn" type="button" onclick="sendLocalAiChat()" style="padding:10px 14px; border-radius:12px; border:none; background:#111827; color:#ffffff; font-size:12.5px; font-weight:800; cursor:pointer;">ส่ง</button>
             </div>
         </div>
     `;
-    fcAlert(html, `${fcIcon('sparkles')} Local AI โค้ชส่วนตัว`);
+    const modalTitle = hasGemini
+        ? `${fcIcon('sparkles')} AI โค้ชส่วนตัว <span style="font-size:10px; font-weight:800; color:#007aff; background:rgba(0,122,255,0.1); padding:2px 7px; border-radius:99px; vertical-align:middle;">Gemini</span>`
+        : `${fcIcon('sparkles')} Local AI โค้ชส่วนตัว`;
+    fcAlert(html, modalTitle);
+
+    // Hide the redundant bottom "ตกลง" button inside the chat modal (fcClose restores it for other modals)
+    const actionsEl = document.querySelector('.fc-modal-actions');
+    if (actionsEl) actionsEl.style.display = 'none';
+
     setTimeout(() => {
         const box = document.getElementById('localAiChatBox');
         if (box) box.scrollTop = box.scrollHeight;
     }, 60);
+
+    if (initialQuestion) {
+        sendLocalAiChat(initialQuestion);
+    }
 }
 
-function sendLocalAiChat(presetText) {
+async function sendLocalAiChat(presetText) {
+    if (_localAiSending) return;
     const inp = document.getElementById('localAiChatInput');
+    const sendBtn = document.getElementById('localAiSendBtn');
     const text = (presetText != null ? String(presetText) : (inp ? inp.value : '')).trim();
     if (!text) return;
     if (inp && presetText == null) inp.value = '';
 
-    _localAiChatHistory.push({ role: 'user', html: text.replace(/</g, '&lt;') });
-    _localAiChatHistory.push({ role: 'ai', html: answerLocalAiQuestion(text) });
+    const priorSnapshot = _localAiChatHistory.filter(m => m && m.source !== 'typing').slice(-10);
+    _localAiChatHistory.push({
+        role: 'user',
+        plainText: text,
+        html: escapeCoachHtml(text)
+    });
 
-    const box = document.getElementById('localAiChatBox');
-    if (box) {
-        box.innerHTML = _localAiChatHistory.slice(-10).map(m => `
-            <div style="display:flex; justify-content:${m.role === 'user' ? 'flex-end' : 'flex-start'}; margin-bottom:8px;">
-                <div style="max-width:88%; padding:10px 12px; border-radius:${m.role === 'user' ? '16px 16px 4px 16px' : '16px 16px 16px 4px'}; background:${m.role === 'user' ? '#111827' : '#f3f4f6'}; color:${m.role === 'user' ? '#ffffff' : '#111827'}; font-size:12.5px; line-height:1.5;">
-                    ${m.html}
-                </div>
-            </div>
-        `).join('');
-        box.scrollTop = box.scrollHeight;
+    const hasGemini = getGeminiCoachKeys().length > 0;
+    if (!hasGemini) {
+        const replyHtml = answerLocalAiQuestion(text, { history: priorSnapshot });
+        _localAiChatHistory.push({
+            role: 'ai',
+            source: 'local',
+            plainText: stripTagsToPlain(replyHtml),
+            html: replyHtml
+        });
+        refreshLocalAiChatBox();
+        return;
+    }
+
+    _localAiSending = true;
+    if (sendBtn) { sendBtn.disabled = true; sendBtn.style.opacity = '0.55'; }
+    _localAiChatHistory.push({
+        role: 'ai',
+        source: 'typing',
+        plainText: '',
+        html: `<span style="color:#6b7280; font-style:italic;">โค้ชกำลังคิดวิเคราะห์จากข้อมูลจริงของคุณ...</span>`
+    });
+    refreshLocalAiChatBox();
+
+    try {
+        const gRes = await askGeminiCoach(text, priorSnapshot);
+        // Remove typing bubble
+        _localAiChatHistory = _localAiChatHistory.filter(m => m.source !== 'typing');
+        if (gRes && gRes.text) {
+            _localAiChatHistory.push({
+                role: 'ai',
+                source: 'gemini',
+                plainText: gRes.text,
+                html: formatCoachMarkdownSafe(gRes.text)
+            });
+        } else {
+            const fallbackHtml = answerLocalAiQuestion(text, { history: priorSnapshot });
+            _localAiChatHistory.push({
+                role: 'ai',
+                source: 'local',
+                plainText: stripTagsToPlain(fallbackHtml),
+                html: fallbackHtml + `<div style="margin-top:6px; font-size:10.5px; color:#6b7280;">(ตอบด้วย Local AI ชั่วคราว — เชื่อม Gemini ไม่ได้ในขณะนี้)</div>`
+            });
+        }
+    } finally {
+        _localAiSending = false;
+        const btnAfter = document.getElementById('localAiSendBtn');
+        if (btnAfter) { btnAfter.disabled = false; btnAfter.style.opacity = '1'; }
+        refreshLocalAiChatBox();
     }
 }
 
@@ -714,7 +1076,10 @@ function updateLocalAiModalTelemetry() {
     const el = document.getElementById('localAiModalTelemetry');
     if (!el) return;
     const st = analyzeLocalAiState();
-    el.textContent = `ความพร้อม ${st.readiness}/100 • เหลือ ${Math.max(0, st.remCal)} kcal • โปรตีนขาด ${st.remPro}g`;
+    const calPart = st.remCal >= 0
+        ? `เหลือ ${st.remCal.toLocaleString()} kcal`
+        : `<span style="color:#dc2626;">เกิน +${Math.abs(st.remCal).toLocaleString()} kcal</span>`;
+    el.innerHTML = `พร้อม ${st.readiness}/100 • ${calPart} • โปรตีนขาด ${st.remPro}g`;
 }
 
 function initLocalAiNotifications() {

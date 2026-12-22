@@ -1,5 +1,5 @@
 ﻿/* FitCoach v3.0 — Core Modals & App Version */
-const APP_VERSION = '3.8.3';
+const APP_VERSION = '3.9.0';
 const DEMO_BYPASS_AUTH = false; // Set to false for Production Google Login gate
 
 /* ============ CUSTOM MODALS ============ */
