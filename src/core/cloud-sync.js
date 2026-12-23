@@ -2170,6 +2170,32 @@ function renderWearablesSyncUI() {
 
     const hasHealthConnect = isNativeHealthConnectAvailable();
     const hcConnected = !!(ws && ws.healthConnectConnected);
+    const hcSum = (ws && ws.lastHcSummary) ? ws.lastHcSummary : null;
+    const hcTimeTxt = hcSum && hcSum.syncedAt
+        ? new Date(hcSum.syncedAt).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.'
+        : 'ยังไม่เคยซิงก์';
+    const hcAuditHtml = hcSum ? `
+        <div style="background:rgba(255,255,255,0.85); border:1px solid rgba(16,185,129,0.25); border-radius:10px; padding:8px 10px; margin-bottom:8px; font-size:11px; color:#1f2937;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                <b style="color:#047857;">✓ ยืนยันข้อมูลซิงก์ล่าสุด (${hcTimeTxt})</b>
+                <span style="font-size:10px; color:#6b7280; font-weight:700;">เก็บย้อนหลัง ${hcSum.daysSynced || 1} วัน</span>
+            </div>
+            <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:6px; text-align:center;">
+                <div style="background:#f8fafc; border-radius:8px; padding:5px 4px;">
+                    <div style="font-size:9.5px; color:#6b7280;">ก้าวเดินวันนี้</div>
+                    <div style="font-size:12.5px; font-weight:900; color:#111827;">${Number(hcSum.steps || 0).toLocaleString()}</div>
+                </div>
+                <div style="background:#f8fafc; border-radius:8px; padding:5px 4px;">
+                    <div style="font-size:9.5px; color:#6b7280;">เผาผลาญ Active</div>
+                    <div style="font-size:12.5px; font-weight:900; color:#ea580c;">${Number(hcSum.activeKcal || 0).toLocaleString()} kcal</div>
+                </div>
+                <div style="background:#f8fafc; border-radius:8px; padding:5px 4px;">
+                    <div style="font-size:9.5px; color:#6b7280;">ฝึก / คาร์ดิโอ</div>
+                    <div style="font-size:12.5px; font-weight:900; color:#0284c7;">${Number(hcSum.cardioMin || 0)} น.${hcSum.avgHr ? ` • ${hcSum.avgHr}bpm` : ''}</div>
+                </div>
+            </div>
+        </div>
+    ` : '';
     const hcBlock = hasHealthConnect ? `
         <div style="background:linear-gradient(135deg, rgba(16,185,129,0.10), rgba(0,122,255,0.10)); border:1px solid rgba(0,122,255,0.22); border-radius:12px; padding:11px 12px; margin-bottom:10px;">
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
@@ -2180,8 +2206,9 @@ function renderWearablesSyncUI() {
                     ${hcConnected ? 'เชื่อมต่อแล้ว' : 'พร้อมเชื่อม'}
                 </span>
             </div>
+            ${hcAuditHtml}
             <div style="font-size:11px; color:#4b5563; line-height:1.45; margin-bottom:8px;">
-                ดึง<b>ก้าวเดิน, แคลอรี่เผาผลาญ, การออกกำลังกาย และชีพจร</b>จาก Garmin Connect อัตโนมัติ (เปิดซิงก์เข้า Health Connect ในแอป Garmin Connect ก่อนครับ • ส่วนค่าน้ำหนัก/%ไขมัน Zepp Life ใช้สแกนภาพ AI ด้านล่าง)
+                ดึง<b>ก้าวเดินย้อนหลัง 7 วัน, แคลอรี่ Active, การฝึกและชีพจร</b>จาก Garmin Connect อัตโนมัติ เข้าคำนวณ NEAT & AI โค้ชทันที (เทียบตัวเลขด้านบนกับ Garmin Connect ได้เลยครับ)
             </div>
             <div style="display:flex; gap:6px;">
                 <button type="button" class="btn sm" onclick="connectAndSyncHealthConnect(false)" style="flex:1; background:#111827; color:#ffffff; font-weight:800; border-radius:10px; padding:9px 10px; border:none; font-size:12px;">
@@ -2653,53 +2680,114 @@ async function connectAndSyncHealthConnect(silent = false) {
             }
         }
 
-        if (!silent) msg(fcIcon('activity') + ' กำลังดึงข้อมูลสุขภาพจาก Android Health Connect...');
+        if (!silent) msg(fcIcon('activity') + ' กำลังดึงข้อมูลสุขภาพย้อนหลัง 7 วันจาก Android Health Connect...');
 
-        // Thai local start-of-day (00:00:00+07:00) -> now in UTC ISO
+        // Query 7-day rolling window (Thai local midnight 6 days ago -> now) so missed days are backfilled automatically
         const todayStr = typeof iso === 'function' ? iso() : new Date().toISOString().slice(0, 10);
-        const startIso = new Date(todayStr + 'T00:00:00+07:00').toISOString();
+        const start7Date = new Date(todayStr + 'T00:00:00+07:00');
+        start7Date.setDate(start7Date.getDate() - 6);
+        const start7Iso = start7Date.toISOString();
+        const todayStartIso = new Date(todayStr + 'T00:00:00+07:00').toISOString();
         const endIso = new Date().toISOString();
 
-        let totalSteps = 0;
-        let totalActiveKcal = 0;
-        let totalCardioMin = 0;
-        let workoutCount = 0;
+        const toDateKey = (rawStart) => {
+            const s = String(rawStart || '');
+            const m = s.match(/^(\d{4}-\d{2}-\d{2})/);
+            return m ? m[1] : todayStr;
+        };
+
+        const byDay = {};
+        const ensureDay = (dKey) => {
+            if (!byDay[dKey]) byDay[dKey] = { steps: 0, activeKcal: 0 };
+            return byDay[dKey];
+        };
 
         try {
-            const sRes = await hp.queryAggregated({ startDate: startIso, endDate: endIso, dataType: 'steps', bucket: 'day' });
+            const sRes = await hp.queryAggregated({ startDate: start7Iso, endDate: endIso, dataType: 'steps', bucket: 'day' });
             const arr = (sRes && Array.isArray(sRes.aggregatedData)) ? sRes.aggregatedData : [];
-            totalSteps = Math.round(arr.reduce((sum, x) => sum + (Number(x && x.value) || 0), 0));
+            arr.forEach(x => {
+                const v = Math.round(Number(x && x.value) || 0);
+                if (v > 0) ensureDay(toDateKey(x.startDate)).steps += v;
+            });
         } catch (e) { console.warn('HC steps query:', e); }
 
         try {
-            const cRes = await hp.queryAggregated({ startDate: startIso, endDate: endIso, dataType: 'active-calories', bucket: 'day' });
+            const cRes = await hp.queryAggregated({ startDate: start7Iso, endDate: endIso, dataType: 'active-calories', bucket: 'day' });
             const arr = (cRes && Array.isArray(cRes.aggregatedData)) ? cRes.aggregatedData : [];
-            totalActiveKcal = Math.round(arr.reduce((sum, x) => sum + (Number(x && x.value) || 0), 0));
+            arr.forEach(x => {
+                const v = Math.round(Number(x && x.value) || 0);
+                if (v > 0) ensureDay(toDateKey(x.startDate)).activeKcal += v;
+            });
         } catch (e) { console.warn('HC active-calories query:', e); }
 
+        let totalCardioMin = 0;
+        let workoutCount = 0;
+        let hrSum = 0, hrCount = 0;
         try {
-            const wRes = await hp.queryWorkouts({ startDate: startIso, endDate: endIso, includeHeartRate: false, includeRoute: false, includeSteps: true });
+            const wRes = await hp.queryWorkouts({ startDate: todayStartIso, endDate: endIso, includeHeartRate: true, includeRoute: false, includeSteps: true });
             const workouts = (wRes && Array.isArray(wRes.workouts)) ? wRes.workouts : [];
             workoutCount = workouts.length;
             workouts.forEach(w => {
                 const durSec = Number(w && w.duration) || 0;
                 totalCardioMin += Math.round(durSec / 60);
+                if (Array.isArray(w && w.heartRate)) {
+                    w.heartRate.forEach(hr => {
+                        const bpm = Number(hr && hr.bpm) || 0;
+                        if (bpm >= 35 && bpm <= 220) { hrSum += bpm; hrCount++; }
+                    });
+                }
             });
         } catch (e) { console.warn('HC workouts query:', e); }
 
+        // Persist each synced day cleanly into D.checks (preserving existing meals & weight!)
+        const nowMs = Date.now();
+        if (!Array.isArray(D.checks)) D.checks = [];
+        const syncedDays = Object.keys(byDay).sort();
+        syncedDays.forEach(dKey => {
+            const vals = byDay[dKey];
+            let rec = D.checks.find(c => c && c.d === dKey);
+            if (!rec) {
+                rec = { d: dKey, meals: [], cal: 0, protein: 0, carbs: 0, fat: 0, sugar: 0, sodium: 0, water: 0 };
+                D.checks.push(rec);
+            }
+            if (vals.steps > 0) rec.steps = Math.max(Number(rec.steps || 0), vals.steps);
+            if (vals.activeKcal > 0) rec.activeKcal = vals.activeKcal;
+            rec.hcSyncAt = nowMs;
+            rec.hcSource = 'Health Connect';
+            rec.updatedAt = nowMs;
+        });
+        D.checks.sort((a, b) => String(a.d || '').localeCompare(String(b.d || '')));
+
+        const todayVals = byDay[todayStr] || { steps: 0, activeKcal: 0 };
         const tc = typeof todayCheck === 'function' ? todayCheck() : null;
+        const avgHr = hrCount > 0 ? Math.round(hrSum / hrCount) : 0;
         if (tc) {
-            if (totalSteps > 0) tc.steps = Math.max(Number(tc.steps || 0), totalSteps);
-            if (totalActiveKcal > 0) tc.activeKcal = totalActiveKcal;
+            if (todayVals.steps > 0) tc.steps = Math.max(Number(tc.steps || 0), todayVals.steps);
+            if (todayVals.activeKcal > 0) tc.activeKcal = todayVals.activeKcal;
             if (totalCardioMin > 0) tc.cardioMin = Math.max(Number(tc.cardioMin || 0), totalCardioMin);
-            tc.updatedAt = Date.now();
+            if (avgHr > 0) tc.avgWorkoutHr = avgHr;
+            tc.hcSyncAt = nowMs;
+            tc.hcSource = 'Health Connect';
+            tc.updatedAt = nowMs;
         }
+
+        const totalSteps = tc ? Number(tc.steps || todayVals.steps || 0) : todayVals.steps;
+        const totalActiveKcal = tc ? Number(tc.activeKcal || todayVals.activeKcal || 0) : todayVals.activeKcal;
 
         if (!D.cfg) D.cfg = {};
         if (!D.cfg.wearableSync) D.cfg.wearableSync = {};
         D.cfg.wearableSync.healthConnectConnected = true;
         D.cfg.wearableSync.lastSyncAt = new Date().toISOString();
         D.cfg.wearableSync.lastSource = 'Android Health Connect';
+        D.cfg.wearableSync.lastHcSummary = {
+            syncedAt: nowMs,
+            steps: totalSteps,
+            activeKcal: totalActiveKcal,
+            cardioMin: totalCardioMin,
+            workoutCount,
+            avgHr,
+            daysSynced: Math.max(1, syncedDays.length)
+        };
 
         if (typeof save === 'function') save();
         if (typeof renderWearablesSyncUI === 'function') renderWearablesSyncUI();
@@ -2707,8 +2795,9 @@ async function connectAndSyncHealthConnect(silent = false) {
 
         if (!silent) {
             const summary = `ก้าวเดิน ${totalSteps.toLocaleString()} ก้าว`
-                + (totalActiveKcal > 0 ? ` • เผาผลาญ ${totalActiveKcal} kcal` : '')
-                + (totalCardioMin > 0 ? ` • ฝึก/คาร์ดิโอ ${totalCardioMin} นาที (${workoutCount} กิจกรรม)` : '');
+                + (totalActiveKcal > 0 ? ` • เผาผลาญ Active ${totalActiveKcal} kcal` : '')
+                + (totalCardioMin > 0 ? ` • ฝึก/คาร์ดิโอ ${totalCardioMin} น. (${workoutCount} กิจกรรม)` : '')
+                + ` • เก็บย้อนหลัง ${Math.max(1, syncedDays.length)} วัน`;
             msg(fcIcon('check-circle') + ' ซิงก์ Health Connect สำเร็จ: ' + summary);
         }
         return true;

@@ -86,6 +86,10 @@ function analyzeLocalAiState() {
         water: typeof WATER_TARGET !== 'undefined' ? WATER_TARGET : 2900
     };
     const steps = Number(tc.steps || 0);
+    const activeKcal = Number(tc.activeKcal || 0);
+    const hcSyncAt = tc.hcSyncAt || null;
+    const stepDays7 = checks.filter(c => c && Number(c.steps) > 0).sort((a, b) => a.d.localeCompare(b.d)).slice(-7);
+    const avg7Steps = stepDays7.length ? Math.round(stepDays7.reduce((s, c) => s + Number(c.steps || 0), 0) / stepDays7.length) : steps;
     const stepTarget = (typeof D !== 'undefined' && D.cfg && D.cfg.stepTarget) ? Number(D.cfg.stepTarget) : 8000;
     const neatExcessSteps = Math.max(0, steps - 7000);
     const extraStepCal = neatExcessSteps > 0 ? Math.min(350, Math.round((neatExcessSteps / 1000) * 35)) : 0;
@@ -272,7 +276,7 @@ function analyzeLocalAiState() {
         calTarget, strictRemCal, remCal, calStatusText, calStatusHtml,
         pro, proTarget, remPro, proPct,
         carbs, carbsTarget, remCarbs, fat, fatTarget, remFat,
-        water, waterTarget, waterPct, steps, stepTarget, sodium, sugar,
+        water, waterTarget, waterPct, steps, avg7Steps, activeKcal, hcSyncAt, stepTarget, sodium, sugar,
         todayMeals,
         workedOutToday, streak: wStreak.streak, graceLeft: wStreak.graceRemainingThisWeek,
         sess14Days, latestHrv, latestPain, ifActive, ifElapsedHrs, mission
@@ -378,7 +382,7 @@ function buildGeminiCoachSystemPrompt(st) {
 - เวลาปัจจุบัน (ไทย): ${st.clockText} น. (${st.isLateNight ? 'ดึกมาก/ใกล้เวลานอนแล้ว!' : st.periodLabel})
 - คอร์สปัจจุบัน: ${courseLine}
 - น้ำหนัก: ล่าสุด ${st.latestW.toFixed(1)} กก. | เฉลี่ย 7 วัน ${st.avg7W.toFixed(1)} กก. | อัตรา 14 วัน ${st.weeklyLossRate} กก./สัปดาห์ | เป้าหมาย ${st.targetWeight.toFixed(1)} กก.${st.bioBf ? ` | ไขมัน ${st.bioBf}%` : ''}${st.bioBmi ? ` | BMI ${st.bioBmi}` : ''}
-- พลังงานวันนี้: กินไปแล้ว ${st.cal} kcal | งบหลัก ${st.baseCalTarget} kcal | โบนัส NEAT จากก้าวเดิน (${st.steps} ก้าว) +${st.extraStepCal} kcal | งบรวม ${st.calTarget} kcal | เผาผลาญจากฝึกวันนี้ ~${st.workoutKcalToday} kcal
+- พลังงานวันนี้: กินไปแล้ว ${st.cal} kcal | งบหลัก ${st.baseCalTarget} kcal | โบนัส NEAT จากก้าวเดิน (${st.steps} ก้าว, เฉลี่ย 7 วัน ${st.avg7Steps} ก้าว) +${st.extraStepCal} kcal | งบรวม ${st.calTarget} kcal | เผาผลาญจากฝึกวันนี้ ~${st.workoutKcalToday} kcal${st.activeKcal > 0 ? ` | เผาผลาญ Active จากนาฬิกา/Health Connect: ${st.activeKcal} kcal` : ''}
 - สถานะแคลอรี่: ${calState}
 - มาโครวันนี้: โปรตีน ${st.pro}/${st.proTarget}g (${st.remPro > 0 ? `ขาด ${st.remPro}g` : 'ครบแล้ว'}) | คาร์บ ${st.carbs}/${st.carbsTarget}g (${st.remCarbs >= 0 ? `เหลือ ${st.remCarbs}g` : `เกิน +${Math.abs(st.remCarbs)}g`}) | ไขมัน ${st.fat}/${st.fatTarget}g (${st.remFat >= 0 ? `เหลือ ${st.remFat}g` : `เกิน +${Math.abs(st.remFat)}g`})
 - โซเดียม ${st.sodium}mg | น้ำตาล ${st.sugar}g | น้ำดื่ม ${st.water}/${st.waterTarget}ml (${st.waterPct}%)
@@ -585,9 +589,10 @@ function answerLocalAiQuestion(questionRaw, opts) {
     // 3. Dedicated NEAT / Steps / Calorie Burn Explanation
     if (/neat|ก้าว|เดิน|เผาผลาญ/.test(q)) {
         return `<b>สรุป NEAT & การเผาผลาญวันนี้:</b><br>`
-            + `• ก้าวเดินสะสม: <b>${st.steps.toLocaleString()} / ${st.stepTarget.toLocaleString()} ก้าว</b><br>`
+            + `• ก้าวเดินสะสม: <b>${st.steps.toLocaleString()} / ${st.stepTarget.toLocaleString()} ก้าว</b> (เฉลี่ย 7 วัน: <b>${st.avg7Steps.toLocaleString()}</b> ก้าว)<br>`
             + `• โบนัส NEAT (เกิน 7,000 ก้าว × 35 kcal/1,000): <b style="color:#15803d;">+${st.extraStepCal} kcal</b><br>`
-            + `• เผาผลาญเวท/คาร์ดิโอวันนี้: <b style="color:#fa114f;">~${st.workoutKcalToday} kcal</b><br>`
+            + `• เผาผลาญเวท/คาร์ดิโอวันนี้: <b style="color:#fa114f;">~${st.workoutKcalToday} kcal</b>`
+            + (st.activeKcal > 0 ? ` • Active จากนาฬิกา: <b>${st.activeKcal} kcal</b>` : '') + `<br>`
             + `• งบรวมวันนี้: <b>${st.baseCalTarget.toLocaleString()} + ${st.extraStepCal} = ${st.calTarget.toLocaleString()} kcal</b> (${st.calStatusHtml})<br><br>`
             + `${st.extraStepCal > 0 ? `ถ้าไม่หิวจริงๆ แนะนำเก็บโบนัส +${st.extraStepCal} kcal เป็นกำไรลดไขมันครับ` : `เดินเพิ่มอีก ${Math.max(0, 7000 - st.steps).toLocaleString()} ก้าวจะเริ่มสะสมโบนัส NEAT ครับ`}`;
     }
