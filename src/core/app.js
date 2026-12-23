@@ -17,12 +17,14 @@ setTimeout(() => {
 updateIFUI();
 renderAuthUI();
 
-// Auto-sync Google Fit (Garmin & Zepp Life) in background on startup
+// Auto-sync Android Health Connect (Garmin / Health Connect) in background on startup
 setTimeout(() => {
-    if (typeof isGoogleFitConnected === 'function' && isGoogleFitConnected()) {
+    if (typeof isNativeHealthConnectAvailable === 'function' && isNativeHealthConnectAvailable() && D && D.cfg && D.cfg.wearableSync && D.cfg.wearableSync.healthConnectConnected) {
+        connectAndSyncHealthConnect(true);
+    } else if (typeof isGoogleFitConnected === 'function' && isGoogleFitConnected()) {
         syncGoogleFitData(true);
     }
-}, 1200);
+}, 1400);
 
 /* ============ PWA AUTO-UPDATE LIFECYCLE ============ */
         let newWorkerWaiting = null;

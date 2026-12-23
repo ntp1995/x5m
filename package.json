@@ -15,7 +15,8 @@
     "@capacitor/haptics": "^6.0.2",
     "@capacitor/local-notifications": "^6.1.1",
     "@capacitor/status-bar": "^6.0.2",
-    "@capgo/capacitor-updater": "6.0.30"
+    "@capgo/capacitor-updater": "6.0.30",
+    "capacitor-health": "0.0.14"
   },
   "devDependencies": {
     "@capacitor/cli": "^6.2.0"

@@ -2168,6 +2168,32 @@ function renderWearablesSyncUI() {
     const curCardio = typeof getMorningCardioMinutesToday === 'function' ? getMorningCardioMinutesToday() : 0;
     const hasBle = typeof navigator !== 'undefined' && !!navigator.bluetooth;
 
+    const hasHealthConnect = isNativeHealthConnectAvailable();
+    const hcConnected = !!(ws && ws.healthConnectConnected);
+    const hcBlock = hasHealthConnect ? `
+        <div style="background:linear-gradient(135deg, rgba(16,185,129,0.10), rgba(0,122,255,0.10)); border:1px solid rgba(0,122,255,0.22); border-radius:12px; padding:11px 12px; margin-bottom:10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+                <div style="font-size:12.5px; font-weight:800; color:#111827; display:flex; align-items:center; gap:6px;">
+                    ${fcIcon('activity', { size: 15 })} Android Health Connect
+                </div>
+                <span style="font-size:10px; font-weight:800; padding:2px 8px; border-radius:99px; background:${hcConnected ? 'rgba(52,199,89,0.18)' : 'rgba(0,122,255,0.14)'}; color:${hcConnected ? '#15803d' : '#007aff'};">
+                    ${hcConnected ? 'เชื่อมต่อแล้ว' : 'พร้อมเชื่อม'}
+                </span>
+            </div>
+            <div style="font-size:11px; color:#4b5563; line-height:1.45; margin-bottom:8px;">
+                ดึง<b>ก้าวเดิน, แคลอรี่เผาผลาญ, การออกกำลังกาย และชีพจร</b>จาก Garmin Connect อัตโนมัติ (เปิดซิงก์เข้า Health Connect ในแอป Garmin Connect ก่อนครับ • ส่วนค่าน้ำหนัก/%ไขมัน Zepp Life ใช้สแกนภาพ AI ด้านล่าง)
+            </div>
+            <div style="display:flex; gap:6px;">
+                <button type="button" class="btn sm" onclick="connectAndSyncHealthConnect(false)" style="flex:1; background:#111827; color:#ffffff; font-weight:800; border-radius:10px; padding:9px 10px; border:none; font-size:12px;">
+                    ${hcConnected ? '↻ ดึงข้อมูล Health Connect ตอนนี้' : '🔗 เชื่อม Android Health Connect'}
+                </button>
+                <button type="button" class="btn sm g" onclick="openNativeHealthConnectSettings()" style="padding:9px 10px; border-radius:10px; font-size:11.5px; font-weight:800;">
+                    ตั้งค่าสิทธิ์
+                </button>
+            </div>
+        </div>
+    ` : '';
+
     card.innerHTML = `
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:6px; flex-wrap:wrap;">
             <div style="display:flex; align-items:center; gap:8px;">
@@ -2175,11 +2201,12 @@ function renderWearablesSyncUI() {
                 <h3 style="margin:0; font-size:16px; font-weight:800; color:var(--tx);">ซิงก์นาฬิกา & เครื่องชั่ง (ใช้งานได้จริง)</h3>
             </div>
             <span style="font-size:11px; font-weight:800; padding:3px 10px; border-radius:99px; background:#d1fae5; color:#047857;">
-                ${ws.bleConnected ? 'BLE: ' + (ws.bleName || 'Mi Scale') : 'พร้อมซิงก์ 3 ช่องทาง'}
+                ${hcConnected ? 'Health Connect เชื่อมแล้ว' : (ws.bleConnected ? 'BLE: ' + (ws.bleName || 'Mi Scale') : 'พร้อมซิงก์')}
             </span>
         </div>
+        ${hcBlock}
         <div style="font-size:12px; color:var(--dim); line-height:1.45; margin-bottom:12px;">
-            Google ปิดตัว Google Fit REST API แล้ว — ระบบใหม่รองรับ <b>สแกนรูปแคปหน้าจอ Garmin / Zepp Life ด้วย AI</b>, <b>เชื่อมต่อ Mi Scale 2 ผ่าน Bluetooth สด</b> และ <b>นำเข้าไฟล์ CSV</b> ครับ
+            รองรับ <b>Android Health Connect (Garmin)</b>, <b>สแกนรูปแคปหน้าจอ Zepp Life / Garmin ด้วย AI</b>, <b>เชื่อมต่อ Mi Scale 2 ผ่าน Bluetooth</b> และ <b>นำเข้าไฟล์ CSV</b> ครับ
         </div>
 
         <!-- Devices Live Bento Grid -->
@@ -2557,4 +2584,144 @@ async function openQuickWearableModal(prefill = null, sourceLabel = 'กรอ�
 
 async function connectGoogleFit() { openQuickWearableModal(); }
 async function disconnectGoogleFit() {}
-async function syncGoogleFitData() {}
+/* ============ METHOD 0: NATIVE ANDROID HEALTH CONNECT (GARMIN / HEALTH CONNECT) ============ */
+function getNativeHealthPlugin() {
+    try {
+        if (typeof window !== 'undefined' && window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) {
+            return (window.Capacitor.Plugins && window.Capacitor.Plugins.HealthPlugin) || null;
+        }
+    } catch (e) {}
+    return null;
+}
+
+function isNativeHealthConnectAvailable() {
+    return !!getNativeHealthPlugin();
+}
+
+async function openNativeHealthConnectSettings() {
+    const hp = getNativeHealthPlugin();
+    if (!hp) {
+        fcAlert('ฟีเจอร์ Android Health Connect ใช้งานได้เฉพาะในแอป Android (APK) ครับ');
+        return;
+    }
+    try {
+        await hp.isHealthAvailable();
+        await hp.openHealthConnectSettings();
+    } catch (e) {
+        try { await hp.showHealthConnectInPlayStore(); } catch (_) {}
+    }
+}
+
+async function connectAndSyncHealthConnect(silent = false) {
+    const hp = getNativeHealthPlugin();
+    if (!hp) {
+        if (!silent) fcAlert('กรุณาติดตั้งและเปิดใช้งานผ่านแอป FitCoach Android APK เพื่อเชื่อมต่อ Android Health Connect ครับ');
+        return false;
+    }
+
+    const perms = ['READ_STEPS', 'READ_ACTIVE_CALORIES', 'READ_WORKOUTS', 'READ_HEART_RATE', 'READ_DISTANCE'];
+    try {
+        const avail = await hp.isHealthAvailable();
+        if (!avail || !avail.available) {
+            if (!silent) {
+                const openStore = await fcConfirm('เครื่องนี้ยังไม่ได้เปิดหรือยังไม่ได้ติดตั้ง Google Health Connect\nต้องการเปิดหน้าติดตั้งใน Play Store หรือไม่?');
+                if (openStore) {
+                    try { await hp.showHealthConnectInPlayStore(); } catch (e) {}
+                }
+            }
+            return false;
+        }
+
+        let granted = false;
+        try {
+            const chk = await hp.checkHealthPermissions({ permissions: perms });
+            const pObj = chk && chk.permissions ? chk.permissions : {};
+            granted = !!(pObj.READ_STEPS || pObj.READ_ACTIVE_CALORIES || pObj.READ_WORKOUTS);
+        } catch (e) {}
+
+        if (!granted) {
+            if (silent) return false;
+            const req = await hp.requestHealthPermissions({ permissions: perms });
+            const rObj = req && req.permissions ? req.permissions : {};
+            granted = !!(rObj.READ_STEPS || rObj.READ_ACTIVE_CALORIES || rObj.READ_WORKOUTS);
+            if (!granted) {
+                const openSet = await fcConfirm('ยังไม่ได้รับสิทธิ์อ่านข้อมูลจาก Health Connect\nต้องการเปิดหน้าตั้งค่า Health Connect เพื่ออนุญาต FitCoach หรือไม่?');
+                if (openSet) {
+                    try { await hp.openHealthConnectSettings(); } catch (e) {}
+                }
+                return false;
+            }
+        }
+
+        if (!silent) msg(fcIcon('activity') + ' กำลังดึงข้อมูลสุขภาพจาก Android Health Connect...');
+
+        // Thai local start-of-day (00:00:00+07:00) -> now in UTC ISO
+        const todayStr = typeof iso === 'function' ? iso() : new Date().toISOString().slice(0, 10);
+        const startIso = new Date(todayStr + 'T00:00:00+07:00').toISOString();
+        const endIso = new Date().toISOString();
+
+        let totalSteps = 0;
+        let totalActiveKcal = 0;
+        let totalCardioMin = 0;
+        let workoutCount = 0;
+
+        try {
+            const sRes = await hp.queryAggregated({ startDate: startIso, endDate: endIso, dataType: 'steps', bucket: 'day' });
+            const arr = (sRes && Array.isArray(sRes.aggregatedData)) ? sRes.aggregatedData : [];
+            totalSteps = Math.round(arr.reduce((sum, x) => sum + (Number(x && x.value) || 0), 0));
+        } catch (e) { console.warn('HC steps query:', e); }
+
+        try {
+            const cRes = await hp.queryAggregated({ startDate: startIso, endDate: endIso, dataType: 'active-calories', bucket: 'day' });
+            const arr = (cRes && Array.isArray(cRes.aggregatedData)) ? cRes.aggregatedData : [];
+            totalActiveKcal = Math.round(arr.reduce((sum, x) => sum + (Number(x && x.value) || 0), 0));
+        } catch (e) { console.warn('HC active-calories query:', e); }
+
+        try {
+            const wRes = await hp.queryWorkouts({ startDate: startIso, endDate: endIso, includeHeartRate: false, includeRoute: false, includeSteps: true });
+            const workouts = (wRes && Array.isArray(wRes.workouts)) ? wRes.workouts : [];
+            workoutCount = workouts.length;
+            workouts.forEach(w => {
+                const durSec = Number(w && w.duration) || 0;
+                totalCardioMin += Math.round(durSec / 60);
+            });
+        } catch (e) { console.warn('HC workouts query:', e); }
+
+        const tc = typeof todayCheck === 'function' ? todayCheck() : null;
+        if (tc) {
+            if (totalSteps > 0) tc.steps = Math.max(Number(tc.steps || 0), totalSteps);
+            if (totalActiveKcal > 0) tc.activeKcal = totalActiveKcal;
+            if (totalCardioMin > 0) tc.cardioMin = Math.max(Number(tc.cardioMin || 0), totalCardioMin);
+            tc.updatedAt = Date.now();
+        }
+
+        if (!D.cfg) D.cfg = {};
+        if (!D.cfg.wearableSync) D.cfg.wearableSync = {};
+        D.cfg.wearableSync.healthConnectConnected = true;
+        D.cfg.wearableSync.lastSyncAt = new Date().toISOString();
+        D.cfg.wearableSync.lastSource = 'Android Health Connect';
+
+        if (typeof save === 'function') save();
+        if (typeof renderWearablesSyncUI === 'function') renderWearablesSyncUI();
+        if (typeof scheduleReactiveUIRefresh === 'function') scheduleReactiveUIRefresh();
+
+        if (!silent) {
+            const summary = `ก้าวเดิน ${totalSteps.toLocaleString()} ก้าว`
+                + (totalActiveKcal > 0 ? ` • เผาผลาญ ${totalActiveKcal} kcal` : '')
+                + (totalCardioMin > 0 ? ` • ฝึก/คาร์ดิโอ ${totalCardioMin} นาที (${workoutCount} กิจกรรม)` : '');
+            msg(fcIcon('check-circle') + ' ซิงก์ Health Connect สำเร็จ: ' + summary);
+        }
+        return true;
+    } catch (err) {
+        console.error('Health Connect sync error:', err);
+        if (!silent) fcAlert('ซิงก์ Android Health Connect ไม่สำเร็จ: ' + (err.message || 'กรุณาตรวจสอบสิทธิ์ในแอป Health Connect'));
+        return false;
+    }
+}
+
+async function syncGoogleFitData(silent = true) {
+    if (isNativeHealthConnectAvailable() && D && D.cfg && D.cfg.wearableSync && D.cfg.wearableSync.healthConnectConnected) {
+        return await connectAndSyncHealthConnect(!!silent);
+    }
+    return false;
+}
