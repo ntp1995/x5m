@@ -834,10 +834,13 @@ function renderAuthUI() {
             </div>
             <div class="sub" id="syncMsg" style="margin-top:8px; font-size:12px;">ซิงก์ข้อมูลอัตโนมัติ</div>
             <div class="g2" style="margin-top:12px;">
-                <button class="btn sm" onclick="syncNow()">⇅ ซิงก์ตอนนี้</button>
+                <button class="btn sm" onclick="syncNow()">⇅ ซิงก์ขึ้น Cloud</button>
+                <button class="btn sm" onclick="forcePullFromCloud()" style="background:#007aff; color:#fff;">↓ ดึงจาก Cloud</button>
+            </div>
+            <div class="g2" style="margin-top:8px;">
+                <button type="button" class="btn sm" onclick="openCloudBackupsModal()" style="font-size:12px; background:var(--card2); border:1px solid var(--line); color:var(--tx);">⏱ จุดสำรองคลาวด์</button>
                 <button class="btn g sm" onclick="logoutGoogle()">ออกจากระบบ</button>
             </div>
-            <button type="button" class="btn sm" onclick="openCloudBackupsModal()" style="margin-top:8px; width:100%; font-size:12px; background:var(--card2); border:1px solid var(--line); color:var(--tx);">⏱ ดูจุดสำรองข้อมูลคลาวด์</button>
         `;
         if (userBadge) {
             userBadge.innerHTML = `<img src="${photo}" style="width:100%; height:100%; border-radius:50%; object-fit:cover; display:block;" title="${name}" alt="Profile">`;
@@ -951,8 +954,9 @@ function mergeCloudData(cloud) {
     }
 
     // ================= CLOUD-FIRST ARCHITECTURE =================
-    // Also force 100% pure cloud adoption if another device performed a newer Program Reset (cloudResetAt > localResetAt)!
-    const isNewerCloudReset = cloudResetAt > localResetAt;
+    // Force 100% pure cloud adoption if another device performed a newer Program Reset OR started a newer program date!
+    const isNewerCloudProgram = !!(cloud.start && D.start && String(cloud.start) > String(D.start));
+    const isNewerCloudReset = (cloudResetAt > localResetAt) || (isNewerCloudProgram && localResetAt === 0);
     const isDummy = typeof isLocalDummyState === 'function' ? isLocalDummyState() : false;
     const isHydrated = currentUser ? isDeviceHydratedForUser(currentUser.uid) : true;
     const isDirty = !isNewerCloudReset && (localStorage.getItem('fc_dirty') === '1') && !isDummy && isHydrated;
@@ -1652,6 +1656,40 @@ function autoSync() {
     }, 600);
 }
 
+async function forcePullFromCloud(silent) {
+    if (!currentUser || !fbDb) {
+        if (!silent) fcAlert('กรุณาเข้าสู่ระบบ Google ก่อนดึงข้อมูลจาก Cloud ครับ');
+        return false;
+    }
+    if (!silent) msg('<span style="color:#007aff;font-weight:600;">' + fcIcon('cloud') + ' กำลังดึงข้อมูลล่าสุดจาก Google Cloud...</span>');
+    updateCloudSyncPill('syncing');
+    try {
+        const userDocRef = fbDb.collection('users').doc(currentUser.uid);
+        let docSnap = null;
+        try {
+            docSnap = await userDocRef.get({ source: 'server' });
+        } catch (e) {
+            docSnap = await userDocRef.get();
+        }
+        if (!docSnap || !docSnap.exists) {
+            updateCloudSyncPill('synced');
+            if (!silent) fcAlert('ยังไม่พบข้อมูลสำรองบน Google Cloud ของบัญชีนี้ครับ (กรุณากดซิงก์จากเครื่องหลักที่มีข้อมูลก่อน)');
+            return false;
+        }
+        try { localStorage.removeItem('fc_dirty'); } catch (e) {}
+        D.resetAt = 0;
+        mergeCloudData(docSnap.data());
+        markDeviceHydrated(currentUser.uid);
+        if (!silent) fcAlert(fcIcon('check-circle') + ' ดึงข้อมูลล่าสุดจาก Google Cloud มาอัปเดตเครื่องนี้เรียบร้อยแล้ว!');
+        return true;
+    } catch (err) {
+        console.error('forcePullFromCloud error:', err);
+        updateCloudSyncPill('dirty');
+        if (!silent) fcAlert('ดึงข้อมูลจาก Cloud ไม่สำเร็จ: ' + (err.message || 'กรุณาตรวจสอบอินเทอร์เน็ต'));
+        return false;
+    }
+}
+
 async function syncNow() {
     if (!currentUser) return fcAlert('กรุณาเข้าสู่ระบบ Google ก่อนทำการซิงก์');
     msg('<span style="color:var(--warn);font-weight:600;">' + fcIcon('clock') + ' กำลังซิงก์ข้อมูล...</span>');
@@ -1697,7 +1735,12 @@ if (fbAuth) {
             try {
                 localStorage.setItem('fc_has_auth', '1');
                 const userDocRef = fbDb.collection('users').doc(user.uid);
-                const docSnap = await userDocRef.get();
+                let docSnap = null;
+                try {
+                    docSnap = await userDocRef.get({ source: 'server' });
+                } catch (e) {
+                    docSnap = await userDocRef.get();
+                }
                 if (docSnap.exists) {
                     mergeCloudData(docSnap.data());
                     markDeviceHydrated(user.uid);
