@@ -2152,8 +2152,9 @@ function renderWearablesSyncUI() {
     const bioCfg = D.cfg.biometrics || {};
 
     let lastSyncTxt = 'ยังไม่เคยซิงก์';
-    if (ws.lastSync) {
-        const d = new Date(ws.lastSync);
+    const lastSyncRaw = ws.lastSync || ws.lastSyncAt || (ws.lastHcSummary && ws.lastHcSummary.syncedAt);
+    if (lastSyncRaw) {
+        const d = new Date(lastSyncRaw);
         lastSyncTxt = `${formatThaiTime(d)} น.${ws.lastSource ? ' (' + ws.lastSource + ')' : ''}`;
     }
 
@@ -2162,8 +2163,8 @@ function renderWearablesSyncUI() {
     const curWeight = (tc && tc.w >= 30) ? tc.w : (typeof getLatestValidWeight === 'function' ? getLatestValidWeight(78.0) : 78.0);
     const curBf = (tc && tc.bf > 0) ? tc.bf : (bioCfg.bf || 25.0);
     const curMuscle = (tc && tc.muscle > 0) ? tc.muscle : (bioCfg.muscle || 54.1);
-    const curRhr = bio.rhr || bioCfg.rhr || 58;
-    const curHrv = (tc && tc.hrv > 0) ? tc.hrv : (bio.hrv || bioCfg.hrv || 70);
+    const curRhr = (tc && tc.rhr > 0) ? tc.rhr : (bioCfg.rhr || bio.rhr || 58);
+    const curHrv = (tc && tc.hrv > 0) ? tc.hrv : (bioCfg.hrv || bio.hrv || 70);
     const curBattery = bio.bodyBattery || bioCfg.bodyBattery || 75;
     const curCardio = typeof getMorningCardioMinutesToday === 'function' ? getMorningCardioMinutesToday() : 0;
     const hasBle = typeof navigator !== 'undefined' && !!navigator.bluetooth;
@@ -2222,11 +2223,11 @@ function renderWearablesSyncUI() {
             <div style="font-size:11px; color:#4b5563; line-height:1.45; margin-bottom:8px;">
                 ดึงครบทุกค่าที่โค้ชใช้: <b>ก้าวเดิน, เผาผลาญ Active, การฝึก (Garmin) + น้ำหนัก, %ไขมัน, กล้ามเนื้อ, BMR (Zepp Life → Fit) + การนอน, RHR, HRV</b> ย้อนหลังอัตโนมัติครับ
             </div>
-            <div style="display:flex; gap:6px;">
-                <button type="button" class="btn sm" onclick="connectAndSyncHealthConnect(false)" style="flex:1; background:#111827; color:#ffffff; font-weight:800; border-radius:10px; padding:9px 10px; border:none; font-size:12px;">
+            <div style="display:grid; grid-template-columns:1fr auto; gap:8px; align-items:stretch;">
+                <button type="button" class="btn sm" onclick="connectAndSyncHealthConnect(false)" style="width:100%; background:#111827; color:#ffffff; font-weight:800; border-radius:10px; padding:10px 12px; border:none; font-size:12px; white-space:nowrap;">
                     ${hcConnected ? '↻ ดึงข้อมูล Health Connect ตอนนี้' : '🔗 เชื่อม Android Health Connect'}
                 </button>
-                <button type="button" class="btn sm g" onclick="openNativeHealthConnectSettings()" style="padding:9px 10px; border-radius:10px; font-size:11.5px; font-weight:800;">
+                <button type="button" class="btn sm g" onclick="openNativeHealthConnectSettings()" style="width:auto; padding:10px 12px; border-radius:10px; font-size:11.5px; font-weight:800; white-space:nowrap;">
                     ตั้งค่าสิทธิ์
                 </button>
             </div>
@@ -2275,7 +2276,7 @@ function renderWearablesSyncUI() {
 
         <div style="display:flex; justify-content:space-between; align-items:center; font-size:11px; color:var(--dim); margin-bottom:10px;">
             <span>ซิงก์ล่าสุด: <b>${lastSyncTxt}</b></span>
-            <span>${hasBle ? 'รองรับ Bluetooth' : 'iOS/Safari: ใช้ AI สแกนรูป'}</span>
+            <span>${hasHealthConnect ? 'Android Health Connect' : (hasBle ? 'รองรับ Bluetooth' : 'iOS/Safari: ใช้ AI สแกนรูป')}</span>
         </div>
 
         <!-- Primary Action: AI Screenshot Scan (Works 100% on iPhone, iPad, Android, PC) -->
