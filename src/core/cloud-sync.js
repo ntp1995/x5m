@@ -2750,7 +2750,7 @@ async function connectAndSyncHealthConnect(silent = false) {
                 rec = { d: dKey, meals: [], cal: 0, protein: 0, carbs: 0, fat: 0, sugar: 0, sodium: 0, water: 0 };
                 D.checks.push(rec);
             }
-            if (vals.steps > 0) rec.steps = Math.max(Number(rec.steps || 0), vals.steps);
+            if (vals.steps > 0) rec.steps = vals.steps;
             if (vals.activeKcal > 0) rec.activeKcal = vals.activeKcal;
             rec.hcSyncAt = nowMs;
             rec.hcSource = 'Health Connect';
@@ -2762,7 +2762,7 @@ async function connectAndSyncHealthConnect(silent = false) {
         const tc = typeof todayCheck === 'function' ? todayCheck() : null;
         const avgHr = hrCount > 0 ? Math.round(hrSum / hrCount) : 0;
         if (tc) {
-            if (todayVals.steps > 0) tc.steps = Math.max(Number(tc.steps || 0), todayVals.steps);
+            if (todayVals.steps > 0) tc.steps = todayVals.steps;
             if (todayVals.activeKcal > 0) tc.activeKcal = todayVals.activeKcal;
             if (totalCardioMin > 0) tc.cardioMin = Math.max(Number(tc.cardioMin || 0), totalCardioMin);
             if (avgHr > 0) tc.avgWorkoutHr = avgHr;
