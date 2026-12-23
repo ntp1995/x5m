@@ -925,6 +925,7 @@ async function logoutGoogle() {
     if (fbUnsubscribe) { fbUnsubscribe(); fbUnsubscribe = null; }
     setHydrationState('IDLE');
     try {
+        localStorage.removeItem('fc_has_auth');
         localStorage.removeItem('fc_hydrated_uid');
         localStorage.removeItem('fc_offline_bypass');
         if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.FirebaseAuthentication) {
@@ -1681,6 +1682,13 @@ if (fbAuth) {
 
     fbAuth.onAuthStateChanged(async (user) => {
         currentUser = user;
+        try {
+            if (user) {
+                localStorage.setItem('fc_has_auth', '1');
+            } else {
+                localStorage.removeItem('fc_has_auth');
+            }
+        } catch (e) {}
         updateAuthGateState(user);
         renderAuthUI();
         if (user) {
