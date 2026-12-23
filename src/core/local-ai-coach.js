@@ -144,6 +144,8 @@ function analyzeLocalAiState() {
 
     const bio = (typeof D !== 'undefined' && D.cfg && D.cfg.biometrics) ? D.cfg.biometrics : {};
     const latestHrv = Number((tc.hrv || [...checks].reverse().find(c => c && c.hrv > 0)?.hrv || bio.hrv || 70));
+    const latestRhr = Number((tc.rhr || [...checks].reverse().find(c => c && c.rhr > 0)?.rhr || bio.rhr || 0));
+    const latestSleepHrs = Number((tc.sleepHrs || [...checks].reverse().find(c => c && c.sleepHrs > 0)?.sleepHrs || bio.sleepHrs || 0));
     const latestPain = Number(tc.pain != null ? tc.pain : ([...checks].reverse().find(c => c && c.pain != null)?.pain || 0));
 
     const ifActive = !!(typeof D !== 'undefined' && D.if && D.if.start);
@@ -155,6 +157,9 @@ function analyzeLocalAiState() {
     else if (latestPain >= 2) readiness -= 12;
     if (latestHrv < 55) readiness -= 15;
     else if (latestHrv >= 72) readiness += 6;
+    if (latestSleepHrs > 0 && latestSleepHrs < 5.5) readiness -= 12;
+    else if (latestSleepHrs > 0 && latestSleepHrs < 6.5) readiness -= 5;
+    else if (latestSleepHrs >= 7.5) readiness += 4;
     if (waterPct >= 60 && clock.hour >= 14) readiness += 4;
     if (workedOutToday) readiness += 4;
     if (sess14Days >= 6) readiness += 4;
@@ -279,7 +284,7 @@ function analyzeLocalAiState() {
         water, waterTarget, waterPct, steps, avg7Steps, activeKcal, hcSyncAt, stepTarget, sodium, sugar,
         todayMeals,
         workedOutToday, streak: wStreak.streak, graceLeft: wStreak.graceRemainingThisWeek,
-        sess14Days, latestHrv, latestPain, ifActive, ifElapsedHrs, mission
+        sess14Days, latestHrv, latestRhr, latestSleepHrs, latestPain, ifActive, ifElapsedHrs, mission
     };
 }
 
@@ -387,7 +392,7 @@ function buildGeminiCoachSystemPrompt(st) {
 - มาโครวันนี้: โปรตีน ${st.pro}/${st.proTarget}g (${st.remPro > 0 ? `ขาด ${st.remPro}g` : 'ครบแล้ว'}) | คาร์บ ${st.carbs}/${st.carbsTarget}g (${st.remCarbs >= 0 ? `เหลือ ${st.remCarbs}g` : `เกิน +${Math.abs(st.remCarbs)}g`}) | ไขมัน ${st.fat}/${st.fatTarget}g (${st.remFat >= 0 ? `เหลือ ${st.remFat}g` : `เกิน +${Math.abs(st.remFat)}g`})
 - โซเดียม ${st.sodium}mg | น้ำตาล ${st.sugar}g | น้ำดื่ม ${st.water}/${st.waterTarget}ml (${st.waterPct}%)
 - การทำ IF: ${st.ifActive ? `กำลังอดอาหารมาแล้ว ${st.ifElapsedHrs} ชม.` : 'ยังไม่เริ่ม IF'}
-- การฟื้นตัว/ฝึก: ความพร้อม ${st.readiness}/100 | HRV ${st.latestHrv}ms | ปวดหลัง ${st.latestPain}/10 | ซ้อมวันนี้แล้ว: ${st.workedOutToday ? 'ใช่' : 'ยัง'} | Streak ${st.streak} วัน (พักผ่อนผันเหลือ ${st.graceLeft}/1 วัน)
+- การฟื้นตัว/ฝึก: ความพร้อม ${st.readiness}/100 | HRV ${st.latestHrv}ms${st.latestRhr ? ` | RHR ${st.latestRhr}bpm` : ''}${st.latestSleepHrs ? ` | นอนล่าสุด ${st.latestSleepHrs} ชม.` : ''} | ปวดหลัง ${st.latestPain}/10 | ซ้อมวันนี้แล้ว: ${st.workedOutToday ? 'ใช่' : 'ยัง'} | Streak ${st.streak} วัน (พักผ่อนผันเหลือ ${st.graceLeft}/1 วัน)
 - มื้อที่กินไปแล้ววันนี้:
 ${mealLines}
 
