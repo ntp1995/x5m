@@ -627,7 +627,7 @@ function getTodaySuppRecord() {
         D.checks.push(rec);
     }
     if (!rec.supps) rec.supps = {};
-    if (!rec.suppMode) rec.suppMode = rec.suppShiftMode ? 'shift' : 'workout';
+    if (!rec.suppMode && rec.suppShiftMode) rec.suppMode = 'shift';
     return rec;
 }
 
@@ -691,9 +691,13 @@ const SUPP_MODES = {
 
 function getSuppMode(rec) {
     const r = rec || todayCheck() || {};
-    if (r.suppMode && SUPP_MODES[r.suppMode]) return r.suppMode;
+    const specialModes = ['shift', 'seminar', 'travel'];
+    if (r.suppMode && specialModes.includes(r.suppMode)) return r.suppMode;
     if (r.suppShiftMode || (typeof isShiftDutyToday === 'function' && isShiftDutyToday())) return 'shift';
-    return 'workout';
+    // Always stay synced with today's effective day type (rest vs workout) unless explicitly overridden in Vitamins tab
+    if (r.suppModeManual && r.suppMode && SUPP_MODES[r.suppMode]) return r.suppMode;
+    const effType = (typeof getTodayEffectiveDayType === 'function') ? getTodayEffectiveDayType() : 'workout';
+    return effType === 'rest' ? 'rest' : 'workout';
 }
 
 function getSuppSkipReason(item, mode, isOmad) {
@@ -903,10 +907,12 @@ function setSuppMode(mode) {
     if (!SUPP_MODES[mode]) return;
     const rec = getTodaySuppRecord();
     rec.suppMode = mode;
+    rec.suppModeManual = true;
     rec.suppShiftMode = (mode === 'shift');
     rec.updatedAt = Date.now();
     save();
     render();
+    if (typeof scheduleReactiveUIRefresh === 'function') scheduleReactiveUIRefresh();
     if (typeof pushToCloud === 'function') pushToCloud();
     const meta = SUPP_MODES[mode];
     msg(`${meta.icon} เปลี่ยนเป็น ${meta.shortLabel}: ${meta.desc}`);

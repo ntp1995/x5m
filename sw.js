@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fitcoach-v3.11.1';
+const CACHE_NAME = 'fitcoach-v3.12.0';
 const MEDIA_CACHE_NAME = 'fitcoach-media-v1';
 const ASSETS_TO_CACHE = [
   './',

@@ -1201,7 +1201,7 @@ ${hasShift ? `<button class="qbtn" onclick="resetScheduleShift()" style="backgro
     if (document.getElementById('aiKeyBackup')) document.getElementById('aiKeyBackup').value = D.cfg.aiKeyBackup || '';
     renderAuthUI();
     document.getElementById('localInfo').textContent = `เช็กอิน ${D.checks.length} วัน • เซสชัน ${D.sessions.length} • เซ็ตที่บันทึก ${D.sets.length}`;
-    charts(); renderCheckHistory(); renderWeightProgressionUI(); renderSupplementsUI(); showW(document.querySelector('#wSel button.on')?.dataset.w || 'A'); renderChallengesAndBodyFocus();
+    charts(); renderCheckHistory(); renderWeightProgressionUI(); renderSupplementsUI(); if (typeof renderHealthConnectStatsAnalytics === 'function') renderHealthConnectStatsAnalytics(); showW(document.querySelector('#wSel button.on')?.dataset.w || 'A'); renderChallengesAndBodyFocus();
 }
 
 let _activeBodyFocusId = 'abs';

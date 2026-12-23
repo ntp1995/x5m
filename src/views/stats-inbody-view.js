@@ -1825,3 +1825,285 @@ function hideAiScanAnimation() {
 window.startAiScanAnimation = startAiScanAnimation;
 window.completeAiScanAnimation = completeAiScanAnimation;
 window.hideAiScanAnimation = hideAiScanAnimation;
+
+/* ============================================================================
+   FITCOACH v3.12.0 — 14-DAY HEALTH CONNECT ANALYTICS, CORRELATION INSIGHTS &
+   DAILY HEALTH LOG (STEPS/NEAT, SLEEP, RHR/HRV, BODY RECOMP)
+   ============================================================================ */
+let _hcStatsTab = 'steps';
+
+function switchHcStatsTab(tab) {
+    _hcStatsTab = tab || 'steps';
+    renderHealthConnectStatsAnalytics();
+}
+window.switchHcStatsTab = switchHcStatsTab;
+
+function renderHealthConnectStatsAnalytics() {
+    const mount = document.getElementById('v3HealthConnectAnalyticsMount');
+    if (!mount || typeof D === 'undefined') return;
+
+    const todayIso = typeof iso === 'function' ? iso() : new Date().toISOString().slice(0, 10);
+    const checks = Array.isArray(D.checks) ? D.checks : [];
+    const byDate = new Map();
+    checks.forEach(c => { if (c && c.d) byDate.set(c.d, c); });
+
+    // Build exact 14-day rolling window ending today (Thai timezone)
+    const days14 = [];
+    for (let i = 13; i >= 0; i--) {
+        const dt = new Date(todayIso + 'T00:00:00+07:00');
+        dt.setDate(dt.getDate() - i);
+        const dKey = typeof iso === 'function' ? iso(dt) : dt.toISOString().slice(0, 10);
+        const rec = byDate.get(dKey) || {};
+        const shortLabel = `${dt.getDate()}/${dt.getMonth() + 1}`;
+        days14.push({
+            d: dKey,
+            label: shortLabel,
+            isToday: dKey === todayIso,
+            steps: Number(rec.steps || 0),
+            activeKcal: Number(rec.activeKcal || 0),
+            sleepHrs: Number(rec.sleepHrs || 0),
+            rhr: Number(rec.rhr || 0),
+            hrv: Number(rec.hrv || 0),
+            w: Number(rec.w || 0) >= 30 ? Number(rec.w) : 0,
+            bf: Number(rec.bf || 0),
+            muscle: Number(rec.muscle || 0),
+            cal: Number(rec.cal || 0),
+            pro: Number(rec.protein || 0)
+        });
+    }
+
+    const stepTarget = (D.cfg && D.cfg.stepTarget) ? Number(D.cfg.stepTarget) : 8000;
+    const calTargetBase = (typeof CAL_TARGET !== 'undefined' && CAL_TARGET) ? Number(CAL_TARGET) : 1750;
+    const last7 = days14.slice(-7);
+    const validSteps7 = last7.filter(x => x.steps > 0);
+    const avg7Steps = validSteps7.length ? Math.round(validSteps7.reduce((s, x) => s + x.steps, 0) / validSteps7.length) : 0;
+    const totalNeat14 = days14.reduce((s, x) => s + (x.steps > 7000 ? Math.min(350, Math.round(((x.steps - 7000) / 1000) * 35)) : 0), 0);
+
+    const validSleep7 = last7.filter(x => x.sleepHrs > 0);
+    const avg7Sleep = validSleep7.length ? +(validSleep7.reduce((s, x) => s + x.sleepHrs, 0) / validSleep7.length).toFixed(1) : 0;
+
+    const validRhr = days14.filter(x => x.rhr > 0);
+    const validHrv = days14.filter(x => x.hrv > 0);
+    const latestRhr = validRhr.length ? validRhr[validRhr.length - 1].rhr : 0;
+    const latestHrv = validHrv.length ? validHrv[validHrv.length - 1].hrv : 0;
+
+    // 1. Build Interactive SVG Chart for selected tab
+    const svgW = 320, svgH = 132, padL = 26, padR = 8, padT = 14, padB = 22;
+    const plotW = svgW - padL - padR;
+    const plotH = svgH - padT - padB;
+    const slotW = plotW / days14.length;
+
+    let chartSvg = '';
+    let chartSummaryHtml = '';
+
+    if (_hcStatsTab === 'steps') {
+        const maxVal = Math.max(stepTarget + 1500, ...days14.map(x => x.steps), 10000);
+        const targetY = padT + plotH - (7000 / maxVal) * plotH;
+        const bars = days14.map((x, idx) => {
+            const h = x.steps > 0 ? Math.max(3, (x.steps / maxVal) * plotH) : 2;
+            const bx = padL + idx * slotW + 2.5;
+            const bw = Math.max(6, slotW - 5);
+            const by = padT + plotH - h;
+            const fill = x.steps >= stepTarget ? '#10b981' : (x.steps >= 7000 ? '#007aff' : (x.steps > 0 ? '#94a3b8' : '#e2e8f0'));
+            const showLbl = idx === 0 || idx === 6 || idx === 13;
+            return `<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="${fill}" opacity="${x.isToday ? '1' : '0.88'}" />`
+                + (showLbl ? `<text x="${(bx + bw / 2).toFixed(1)}" y="${svgH - 5}" text-anchor="middle" font-size="9" fill="#64748b" font-weight="${x.isToday ? '800' : '600'}">${x.isToday ? 'วันนี้' : x.label}</text>` : '');
+        }).join('');
+        chartSvg = `<svg viewBox="0 0 ${svgW} ${svgH}" style="width:100%; height:auto; display:block;">
+            <line x1="${padL}" y1="${targetY.toFixed(1)}" x2="${svgW - padR}" y2="${targetY.toFixed(1)}" stroke="#10b981" stroke-width="1" stroke-dasharray="3 3" opacity="0.65" />
+            <text x="${padL - 3}" y="${(targetY + 3).toFixed(1)}" text-anchor="end" font-size="8.5" fill="#059669" font-weight="700">7k</text>
+            ${bars}
+        </svg>`;
+        chartSummaryHtml = `<div style="display:flex; justify-content:space-between; gap:8px; margin-top:6px; font-size:11.5px; color:#4b5563;">
+            <span>เฉลี่ย 7 วัน: <b style="color:#111827;">${avg7Steps ? avg7Steps.toLocaleString() : '—'} ก้าว</b></span>
+            <span>โบนัส NEAT 14 วัน: <b style="color:#059669;">+${totalNeat14.toLocaleString()} kcal</b></span>
+        </div>`;
+    } else if (_hcStatsTab === 'sleep') {
+        const maxVal = Math.max(9.5, ...days14.map(x => x.sleepHrs));
+        const targetY = padT + plotH - (7.0 / maxVal) * plotH;
+        const bars = days14.map((x, idx) => {
+            const h = x.sleepHrs > 0 ? Math.max(3, (x.sleepHrs / maxVal) * plotH) : 2;
+            const bx = padL + idx * slotW + 2.5;
+            const bw = Math.max(6, slotW - 5);
+            const by = padT + plotH - h;
+            const fill = x.sleepHrs >= 7 ? '#6366f1' : (x.sleepHrs >= 6 ? '#f59e0b' : (x.sleepHrs > 0 ? '#ef4444' : '#e2e8f0'));
+            const showLbl = idx === 0 || idx === 6 || idx === 13;
+            return `<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="${fill}" opacity="${x.isToday ? '1' : '0.88'}" />`
+                + (showLbl ? `<text x="${(bx + bw / 2).toFixed(1)}" y="${svgH - 5}" text-anchor="middle" font-size="9" fill="#64748b" font-weight="${x.isToday ? '800' : '600'}">${x.isToday ? 'วันนี้' : x.label}</text>` : '');
+        }).join('');
+        chartSvg = `<svg viewBox="0 0 ${svgW} ${svgH}" style="width:100%; height:auto; display:block;">
+            <line x1="${padL}" y1="${targetY.toFixed(1)}" x2="${svgW - padR}" y2="${targetY.toFixed(1)}" stroke="#6366f1" stroke-width="1" stroke-dasharray="3 3" opacity="0.65" />
+            <text x="${padL - 3}" y="${(targetY + 3).toFixed(1)}" text-anchor="end" font-size="8.5" fill="#4f46e5" font-weight="700">7h</text>
+            ${bars}
+        </svg>`;
+        const sleepColor = avg7Sleep >= 7 ? '#059669' : (avg7Sleep >= 6 ? '#d97706' : '#dc2626');
+        chartSummaryHtml = `<div style="display:flex; justify-content:space-between; gap:8px; margin-top:6px; font-size:11.5px; color:#4b5563;">
+            <span>นอนเฉลี่ย 7 วัน: <b style="color:${sleepColor};">${avg7Sleep ? avg7Sleep + ' ชม.' : '—'}</b></span>
+            <span>เป้าหมายฟื้นตัว: <b style="color:#4f46e5;">7.0–8.0 ชม./คืน</b></span>
+        </div>`;
+    } else {
+        const vals = [...validHrv.map(x => x.hrv), ...validRhr.map(x => x.rhr)];
+        const minV = vals.length ? Math.max(25, Math.min(...vals) - 8) : 40;
+        const maxV = vals.length ? Math.max(...vals) + 8 : 95;
+        const span = Math.max(10, maxV - minV);
+        const ptFor = (idx, v) => `${(padL + idx * slotW + slotW / 2).toFixed(1)},${(padT + plotH - ((v - minV) / span) * plotH).toFixed(1)}`;
+        const hrvPts = days14.map((x, i) => x.hrv > 0 ? ptFor(i, x.hrv) : null).filter(Boolean);
+        const rhrPts = days14.map((x, i) => x.rhr > 0 ? ptFor(i, x.rhr) : null).filter(Boolean);
+        const hrvDots = days14.map((x, i) => {
+            if (!x.hrv) return '';
+            const [cx, cy] = ptFor(i, x.hrv).split(',');
+            return `<circle cx="${cx}" cy="${cy}" r="3" fill="#007aff" />`;
+        }).join('');
+        const rhrDots = days14.map((x, i) => {
+            if (!x.rhr) return '';
+            const [cx, cy] = ptFor(i, x.rhr).split(',');
+            return `<circle cx="${cx}" cy="${cy}" r="3" fill="#fa114f" />`;
+        }).join('');
+        const xLbls = [0, 6, 13].map(idx => {
+            const x = days14[idx];
+            const cx = padL + idx * slotW + slotW / 2;
+            return `<text x="${cx.toFixed(1)}" y="${svgH - 5}" text-anchor="middle" font-size="9" fill="#64748b" font-weight="${x.isToday ? '800' : '600'}">${x.isToday ? 'วันนี้' : x.label}</text>`;
+        }).join('');
+        chartSvg = `<svg viewBox="0 0 ${svgW} ${svgH}" style="width:100%; height:auto; display:block;">
+            ${hrvPts.length >= 2 ? `<polyline fill="none" stroke="#007aff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" points="${hrvPts.join(' ')}" />` : ''}
+            ${rhrPts.length >= 2 ? `<polyline fill="none" stroke="#fa114f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 2" points="${rhrPts.join(' ')}" />` : ''}
+            ${hrvDots}${rhrDots}${xLbls}
+            ${!hrvPts.length && !rhrPts.length ? `<text x="${svgW / 2}" y="${svgH / 2}" text-anchor="middle" font-size="11" fill="#94a3b8">ซิงก์ Health Connect เพื่อดูแนวโน้ม RHR/HRV</text>` : ''}
+        </svg>`;
+        chartSummaryHtml = `<div style="display:flex; justify-content:space-between; gap:8px; margin-top:6px; font-size:11.5px; color:#4b5563;">
+            <span><span style="color:#007aff;font-weight:900;">●</span> HRV ล่าสุด: <b>${latestHrv ? latestHrv + ' ms' : '—'}</b></span>
+            <span><span style="color:#fa114f;font-weight:900;">●</span> RHR ล่าสุด: <b>${latestRhr ? latestRhr + ' bpm' : '—'}</b></span>
+        </div>`;
+    }
+
+    // 2. Smart Correlation Insights (Sleep vs Calories, NEAT vs Weight, Body Recomp)
+    const insights = [];
+    const lowSleepCalDays = days14.filter(x => x.sleepHrs > 0 && x.sleepHrs < 6.5 && x.cal > 400);
+    const goodSleepCalDays = days14.filter(x => x.sleepHrs >= 6.5 && x.cal > 400);
+    const todayRec = days14[days14.length - 1];
+
+    if (lowSleepCalDays.length && goodSleepCalDays.length) {
+        const avgLow = Math.round(lowSleepCalDays.reduce((s, x) => s + x.cal, 0) / lowSleepCalDays.length);
+        const avgGood = Math.round(goodSleepCalDays.reduce((s, x) => s + x.cal, 0) / goodSleepCalDays.length);
+        const diff = avgLow - avgGood;
+        insights.push({
+            icon: 'moon',
+            color: diff > 100 ? '#dc2626' : '#4f46e5',
+            title: 'การนอน ↔ การคุมแคลอรี่',
+            body: diff > 80
+                ? `วันที่นอนน้อยกว่า 6.5 ชม. คุณทานเฉลี่ย <b>${avgLow.toLocaleString()} kcal</b> (สูงกว่าวันที่นอนพอ <b>+${diff} kcal</b>) — การนอนครบ 7 ชม. ช่วยคุมหิวได้ตรงจุดสุดครับ`
+                : `การนอนเฉลี่ย 7 วันอยู่ที่ <b>${avg7Sleep} ชม.</b> คุมแคลอรี่ได้ค่อนข้างนิ่งทั้งสองช่วงครับ`
+        });
+    } else if (todayRec.sleepHrs > 0 && todayRec.sleepHrs < 6.0) {
+        insights.push({
+            icon: 'moon',
+            color: '#dc2626',
+            title: `การนอนล่าสุดน้อย (${todayRec.sleepHrs} ชม.)`,
+            body: 'การนอนต่ำกว่า 6 ชม. ทำให้ฮอร์โมนหิว Ghrelin พุ่งและเกิดอาการหิวจนสั่นตอนเย็นได้ง่าย — คืนนี้รีบนอนชดเชยให้ครบ 7–8 ชม. จะช่วยให้ลดไขมันง่ายขึ้นมากครับ'
+        });
+    }
+
+    if (avg7Steps > 0) {
+        insights.push({
+            icon: 'footprints',
+            color: avg7Steps >= stepTarget ? '#059669' : '#0284c7',
+            title: 'ก้าวเดิน (NEAT) ↔ การเผาผลาญ',
+            body: avg7Steps >= stepTarget
+                ? `เฉลี่ย 7 วัน <b>${avg7Steps.toLocaleString()} ก้าว/วัน</b> ทะลุเป้า ${stepTarget.toLocaleString()} ก้าว! สะสมโบนัส NEAT 14 วันได้ฟรี <b>+${totalNeat14.toLocaleString()} kcal</b>`
+                : `เฉลี่ย 7 วัน <b>${avg7Steps.toLocaleString()} ก้าว/วัน</b> — เพิ่มอีกวันละ ~${Math.max(500, stepTarget - avg7Steps).toLocaleString()} ก้าว จะเร่งเผาไขมันได้เพิ่มอีกสัปดาห์ละ ~300–500 kcal โดยไม่หิวครับ`
+        });
+    }
+
+    const weighed14 = days14.filter(x => x.w >= 30);
+    if (weighed14.length >= 2) {
+        const firstW = weighed14[0], lastW = weighed14[weighed14.length - 1];
+        const dw = +(lastW.w - firstW.w).toFixed(1);
+        const bfDays = weighed14.filter(x => x.bf > 0);
+        const dBf = bfDays.length >= 2 ? +(bfDays[bfDays.length - 1].bf - bfDays[0].bf).toFixed(1) : null;
+        insights.push({
+            icon: 'scale',
+            color: dw <= 0 ? '#059669' : '#d97706',
+            title: 'แนวโน้มร่างกาย 14 วัน (Body Recomp)',
+            body: `น้ำหนักขยับ <b>${dw > 0 ? '+' : ''}${dw} กก.</b> (${firstW.w.toFixed(1)} → ${lastW.w.toFixed(1)} กก.)${dBf !== null ? ` • ไขมัน <b>${dBf > 0 ? '+' : ''}${dBf}%</b>` : ''} — ดูค่าเฉลี่ย 7 วันควบคู่กับรอบเอวจะแม่นกว่าดูรายวันครับ`
+        });
+    }
+
+    const insightsHtml = insights.length ? `
+        <div class="card" style="margin-top:12px;">
+            <h3 style="margin:0 0 8px; font-size:14.5px; font-weight:900; color:#111827; display:flex; align-items:center; gap:6px;">
+                ${fcIcon('sparkles', { size: 15 })} วิเคราะห์ความสัมพันธ์อัตโนมัติ (Coach Insights)
+            </h3>
+            <div style="display:flex; flex-direction:column; gap:8px;">
+                ${insights.map(ins => `
+                    <div style="padding:10px 11px; border-radius:12px; background:#f8fafc; border-left:3px solid ${ins.color};">
+                        <div style="font-size:12px; font-weight:800; color:${ins.color}; margin-bottom:2px;">${ins.title}</div>
+                        <div style="font-size:11.8px; color:#374151; line-height:1.45;">${ins.body}</div>
+                    </div>
+                `).join('')}
+            </div>
+        </div>
+    ` : '';
+
+    // 3. 14-Day Daily Health Log Table (newest first)
+    const rowsHtml = [...days14].reverse().map(x => {
+        const hasAny = x.w > 0 || x.steps > 0 || x.sleepHrs > 0 || x.cal > 0 || x.rhr > 0 || x.hrv > 0;
+        if (!hasAny && !x.isToday) return '';
+        const calColor = x.cal > calTargetBase + 150 ? '#dc2626' : (x.cal > 0 ? '#111827' : '#9ca3af');
+        const stepColor = x.steps >= stepTarget ? '#059669' : (x.steps > 0 ? '#111827' : '#9ca3af');
+        const sleepColor = x.sleepHrs > 0 && x.sleepHrs < 6 ? '#dc2626' : (x.sleepHrs >= 7 ? '#4f46e5' : '#374151');
+        return `<tr style="${x.isToday ? 'background:#eff6ff; font-weight:800;' : 'border-top:1px solid #f1f5f9;'}">
+            <td style="padding:7px 6px; white-space:nowrap; color:#111827;">${x.isToday ? 'วันนี้' : x.label}</td>
+            <td style="padding:7px 6px; text-align:right; color:#059669;">${x.w ? x.w.toFixed(1) : '—'}</td>
+            <td style="padding:7px 6px; text-align:right; color:${stepColor};">${x.steps ? x.steps.toLocaleString() : '—'}</td>
+            <td style="padding:7px 6px; text-align:right; color:${sleepColor};">${x.sleepHrs ? x.sleepHrs + 'h' : '—'}</td>
+            <td style="padding:7px 6px; text-align:right; color:#0284c7; white-space:nowrap;">${x.rhr || '—'}/${x.hrv || '—'}</td>
+            <td style="padding:7px 6px; text-align:right; color:${calColor};">${x.cal ? x.cal.toLocaleString() : '—'}</td>
+        </tr>`;
+    }).filter(Boolean).join('');
+
+    const canHc = typeof isNativeHealthConnectAvailable === 'function' && isNativeHealthConnectAvailable();
+    const tabBtn = (id, lbl) => `<button type="button" onclick="switchHcStatsTab('${id}')" style="flex:1; padding:6px 8px; border-radius:9px; border:none; font-size:11.5px; font-weight:800; cursor:pointer; background:${_hcStatsTab === id ? '#111827' : 'transparent'}; color:${_hcStatsTab === id ? '#ffffff' : '#6b7280'};">${lbl}</button>`;
+
+    mount.innerHTML = `
+        <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
+                <h3 style="margin:0; font-size:14.5px; font-weight:900; color:#111827; display:flex; align-items:center; gap:6px;">
+                    ${fcIcon('activity', { size: 15 })} แนวโน้มสุขภาพ 14 วัน
+                </h3>
+                ${canHc ? `<button type="button" onclick="connectAndSyncHealthConnect(false)" style="border:none; background:#f3f4f6; color:#111827; font-size:11px; font-weight:800; padding:4px 9px; border-radius:99px; cursor:pointer;">↻ ซิงก์ Health Connect</button>` : `<span style="font-size:10.5px; color:#6b7280; font-weight:700;">Garmin + Zepp Life</span>`}
+            </div>
+            <div style="display:flex; gap:4px; background:#f1f5f9; padding:3px; border-radius:11px; margin-bottom:10px;">
+                ${tabBtn('steps', 'ก้าวเดิน')}
+                ${tabBtn('sleep', 'การนอน')}
+                ${tabBtn('recovery', 'RHR / HRV')}
+            </div>
+            ${chartSvg}
+            ${chartSummaryHtml}
+        </div>
+        ${insightsHtml}
+        <details class="card" style="margin-top:12px;" open>
+            <summary style="cursor:pointer; font-weight:900; font-size:13.5px; color:#111827; display:flex; justify-content:space-between; align-items:center; user-select:none;">
+                <span>${fcIcon('calendar', { size: 14 })} ตารางบันทึกสุขภาพ 14 วัน</span>
+                <span style="font-size:11px; color:#6b7280; font-weight:700;">แตะพับ/ขยาย</span>
+            </summary>
+            <div style="overflow-x:auto; margin-top:8px;">
+                <table style="width:100%; border-collapse:collapse; font-size:11.5px; font-variant-numeric:tabular-nums;">
+                    <thead>
+                        <tr style="color:#64748b; font-size:10.5px; border-bottom:1px solid #e2e8f0;">
+                            <th style="text-align:left; padding:5px 6px;">วันที่</th>
+                            <th style="text-align:right; padding:5px 6px;">กก.</th>
+                            <th style="text-align:right; padding:5px 6px;">ก้าว</th>
+                            <th style="text-align:right; padding:5px 6px;">นอน</th>
+                            <th style="text-align:right; padding:5px 6px;">RHR/HRV</th>
+                            <th style="text-align:right; padding:5px 6px;">kcal</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${rowsHtml || '<tr><td colspan="6" style="text-align:center; padding:12px; color:#94a3b8;">ยังไม่มีข้อมูลย้อนหลัง</td></tr>'}
+                    </tbody>
+                </table>
+            </div>
+        </details>
+    `;
+}
+window.renderHealthConnectStatsAnalytics = renderHealthConnectStatsAnalytics;

@@ -788,9 +788,17 @@ function setTodayDayType(typeKey) {
         tc.dayTypeOverride = typeKey;
     }
 
+    // Keep Vitamins & Supplements mode 100% synchronized with today's effective day type
+    const effDayTypeNow = getTodayEffectiveDayType();
+    if (!['shift', 'seminar', 'travel'].includes(tc.suppMode)) {
+        tc.suppMode = effDayTypeNow === 'rest' ? 'rest' : 'workout';
+        tc.suppModeManual = false;
+    }
+
     syncDailyTargetsWithDayType(typeKey === 'auto' ? null : typeKey);
     save();
     render();
+    if (typeof scheduleReactiveUIRefresh === 'function') scheduleReactiveUIRefresh();
     if (currentUser && fbDb) {
         pushToCloud();
     }
@@ -1511,6 +1519,8 @@ function scheduleReactiveUIRefresh() {
         try { if (typeof renderHomeAlertsUI === 'function') renderHomeAlertsUI(); } catch (e) {}
         try { if (typeof renderLocalAiHomeCard === 'function') renderLocalAiHomeCard(); } catch (e) {}
         try { if (typeof updateLocalAiModalTelemetry === 'function') updateLocalAiModalTelemetry(); } catch (e) {}
+        try { if (typeof renderSupplementsUI === 'function') renderSupplementsUI(); } catch (e) {}
+        try { if (typeof renderHealthConnectStatsAnalytics === 'function') renderHealthConnectStatsAnalytics(); } catch (e) {}
     }, 40);
 }
 window.scheduleReactiveUIRefresh = scheduleReactiveUIRefresh;
