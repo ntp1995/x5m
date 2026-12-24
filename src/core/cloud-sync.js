@@ -821,9 +821,10 @@ function renderAuthUI() {
         const photo = currentUser.photoURL || 'icon.svg';
         const name = currentUser.displayName || 'ผู้ใช้งาน Google';
         const email = currentUser.email || '';
+        try { localStorage.setItem('fc_user_profile', JSON.stringify({ photo, name, email })); } catch (e) {}
         authCard.innerHTML = `
             <div style="display:flex; align-items:center; gap:12px;">
-                <img src="${photo}" style="width:48px; height:48px; border-radius:50%; object-fit:cover; border:2px solid var(--acc);" alt="Avatar">
+                <img src="${photo}" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='icon.svg';" style="width:48px; height:48px; border-radius:50%; object-fit:cover; border:2px solid var(--acc); background:#f3f4f6;" alt="Avatar">
                 <div style="flex:1; min-width:0;">
                     <div style="font-weight:700; font-size:16px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${name}</div>
                     <div style="font-size:12.5px; color:var(--dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${email}</div>
@@ -843,10 +844,16 @@ function renderAuthUI() {
             </div>
         `;
         if (userBadge) {
-            userBadge.innerHTML = `<img src="${photo}" style="width:100%; height:100%; border-radius:50%; object-fit:cover; display:block;" title="${name}" alt="Profile">`;
+            userBadge.innerHTML = `<img src="${photo}" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='icon.svg';" style="width:100%; height:100%; border-radius:50%; object-fit:cover; display:block; background:#f3f4f6;" title="${name}" alt="Profile">`;
             userBadge.style.display = 'block';
         }
     } else {
+        let cachedProf = null;
+        try {
+            if (localStorage.getItem('fc_has_auth') === '1') {
+                cachedProf = JSON.parse(localStorage.getItem('fc_user_profile') || 'null');
+            }
+        } catch (e) {}
         authCard.innerHTML = `
             <h3>เข้าสู่ระบบด้วย Google</h3>
             <div class="sub" style="margin:6px 0 14px">กดปุ่มเดียวเพื่อเชื่อมต่อ ข้อมูลจะซิงก์ตรงกันทุกอุปกรณ์ทันที ไม่ต้องจำรหัส</div>
@@ -857,8 +864,13 @@ function renderAuthUI() {
             <div class="sub" id="syncMsg" style="margin-top:12px; font-size:12.5px; text-align:center;">ยังไม่ได้เชื่อมต่อบัญชี</div>
         `;
         if (userBadge) {
-            userBadge.innerHTML = `<span style="font-size:11px; font-weight:700; padding:3px 8px; border-radius:99px; background:#eff6ff; color:#2563eb; border:1px solid #bfdbfe; display:inline-flex; align-items:center; gap:3px;">${fcIcon('user')} ล็อกอิน</span>`;
-            userBadge.style.display = 'inline-flex';
+            if (cachedProf && cachedProf.photo) {
+                userBadge.innerHTML = `<img src="${cachedProf.photo}" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='icon.svg';" style="width:100%; height:100%; border-radius:50%; object-fit:cover; display:block; background:#f3f4f6;" title="${cachedProf.name || 'Profile'}" alt="Profile">`;
+                userBadge.style.display = 'block';
+            } else {
+                userBadge.innerHTML = `<span style="font-size:11px; font-weight:700; padding:3px 8px; border-radius:99px; background:#eff6ff; color:#2563eb; border:1px solid #bfdbfe; display:inline-flex; align-items:center; gap:3px;">${fcIcon('user')} ล็อกอิน</span>`;
+                userBadge.style.display = 'inline-flex';
+            }
         }
     }
     const kInp = document.getElementById('aiKey');
@@ -929,6 +941,7 @@ async function logoutGoogle() {
     setHydrationState('IDLE');
     try {
         localStorage.removeItem('fc_has_auth');
+        localStorage.removeItem('fc_user_profile');
         localStorage.removeItem('fc_hydrated_uid');
         localStorage.removeItem('fc_offline_bypass');
         if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.FirebaseAuthentication) {
